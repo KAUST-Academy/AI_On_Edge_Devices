@@ -7,15 +7,14 @@ selection for the two boards of the course.
 **Deliverable.** The plot `tradeoff.png` with at least six models, and the
 file `report.md` with your selection and the Decision Log.
 
-**Time.** 20 minutes for the quiz, 130 minutes of work, then 30 minutes for
-the check by the instructor.
+**Time.** 150 minutes of work, then 30 minutes for the check by the
+instructor.
 
 | Part | Content | Time |
 |---|---|---|
-| Quiz | The quiz of Week 1 | 20 min |
 | A | Pruning: prune a CNN at several sparsity levels and fine-tune it | 45 min |
 | B | Distillation: distill a teacher model into a smaller student model | 45 min |
-| C | Selection: quantize the best candidates, plot the accuracy against the size and against the latency, select one model for each board | 40 min |
+| C | Selection: quantize the best candidates, plot the accuracy against the size and against the latency, select one model for each board | 60 min |
 
 ## Hardware
 
@@ -53,10 +52,6 @@ The notebook writes the file `tradeoff.png` into this folder.
 ## Steps
 
 Write each result in `report.md` when you get it.
-
-### Quiz (20 min)
-
-The instructor gives the quiz of Week 1. Close the laptop for the quiz.
 
 ### Part A: pruning (45 min)
 
@@ -118,7 +113,7 @@ The instructor gives the quiz of Week 1. Close the laptop for the quiz.
 4. **Questions (5 min).** Answer the three questions at the end of section
    7 in the report.
 
-### Part C: selection (40 min)
+### Part C: selection (60 min)
 
 1. **Quantize (10 min).** Run section 8. It converts each candidate to a
    `float32` file and to an `int8` file, and it measures each file. It
@@ -126,16 +121,16 @@ The instructor gives the quiz of Week 1. Close the laptop for the quiz.
 
    Write the table in the report.
 
-2. **The plot (10 min).** Run section 9. It writes the file `tradeoff.png`.
+2. **The plot (15 min).** Run section 9. It writes the file `tradeoff.png`.
    Mark in the report the models on the upper left border of each plot.
 
-3. **Task 7: select (15 min).** Read the two budgets in section 10. Write
+3. **Task 7: select (25 min).** Read the two budgets in section 10. Write
    your selection in the cell of task 7, and run the check.
 
    You see, for each product: the numbers of your file, if it meets the
    budget, and if a better file exists. The target is `Task 7: complete`.
 
-4. **Decision Log (5 min).** Write the Decision Log in the report.
+4. **Decision Log (10 min).** Write the Decision Log in the report.
 
 ## Check criterion
 

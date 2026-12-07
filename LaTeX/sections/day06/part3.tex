@@ -43,7 +43,7 @@
   \source{Table: \emph{Machine Learning Systems}, Volume I, chapter 10.}
 \end{frame}
 
-\begin{frame}{Where the cost of a CNN comes from}
+\begin{frame}{Where the cost of a CNN comes from (Day 5)}
   \[
     \text{MACs of one convolution} = H \cdot W \cdot k^2 \cdot C_{in} \cdot
     C_{out}
@@ -479,23 +479,22 @@
     at the first model that meets all budgets.}
 \end{frame}
 
-\begin{frame}{The lab of today}
+\begin{frame}{What the lab measures and why}
   \small
   \renewcommand{\arraystretch}{1.3}
   \begingroup\centering
-  \begin{tabular}{@{}L{0.10\textwidth}L{0.12\textwidth}L{0.68\textwidth}@{}}
+  \begin{tabular}{@{}L{0.44\textwidth}L{0.48\textwidth}@{}}
     \toprule
-    \textbf{Part} & \textbf{Time} & \textbf{Work} \\
+    \textbf{You measure} & \textbf{Why: the frames of the lecture} \\
     \midrule
-    Quiz & 20 min & The quiz of Week 1 \\
-    A & 45 min & Prune the example CNN at several sparsity levels, and
-                 fine-tune it. Compare unstructured and structured
-                 pruning. \\
-    B & 45 min & Distill a teacher into a smaller student. Compare with
-                 the same student with labels only. \\
-    C & 40 min & Quantize the best models with the method of Day 4. Plot
-                 the accuracy against the size and against the latency.
-                 Select one model for each board. \\
+    Accuracy and size of the CNN at several sparsity levels,
+    unstructured and structured
+      & Pruning of Part 1 \\
+    Accuracy of a student with distillation and with labels only
+      & Distillation of Part 2 \\
+    Accuracy, size, and latency of the best models after the
+    quantization of Day 4
+      & The order and the trade-off curve of this part \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.6em

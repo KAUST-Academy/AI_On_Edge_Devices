@@ -395,35 +395,6 @@ def distillation_loss(T, alpha):
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Distillation and pruning in comparison}
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.24\textwidth}L{0.33\textwidth}L{0.33\textwidth}@{}}
-    \toprule
-    & \textbf{Distillation} & \textbf{Pruning} \\
-    \midrule
-    Architecture   & You design it & The architecture of the trained
-                                     model \\
-    Training cost  & One run of the teacher, and a complete training of
-                     the student & Some epochs of fine-tuning \\
-    Result         & A dense model & Dense (structured), or with zeros
-                                     (unstructured) \\
-    Works on normal kernels & Yes & Only the structured result \\
-    Typical use    & A change to a different model family
-                   & A model that is some percent too large \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \begin{itemize}
-    \item A known result: DistilBERT has 40 percent fewer parameters than
-          BERT, is 60 percent faster, and keeps 97 percent of its language
-          performance.
-  \end{itemize}
-  \source{Comparison and DistilBERT numbers: \emph{Machine Learning
-    Systems}, Volume I, chapter 10.}
-\end{frame}
-
 % ------------------------------------------------------------------ low rank
 \begin{frame}{Low-rank factorization: the idea}
   \begingroup\centering
@@ -570,8 +541,8 @@ def distillation_loss(T, alpha):
 \end{frame}
 
 \begin{frame}{The methods of Parts 1 and 2}
-  \small
-  \renewcommand{\arraystretch}{1.2}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}
   \begingroup\centering
   \begin{tabular}{@{}L{0.15\textwidth}L{0.24\textwidth}L{0.24\textwidth}L{0.24\textwidth}@{}}
     \toprule
@@ -583,18 +554,25 @@ def distillation_loss(T, alpha):
                 & A new model that you design
                 & The same model with two thin layers for one layer \\
     Training    & Fine-tuning & A complete training & Fine-tuning \\
+    Normal kernels & Yes & Yes & Yes \\
     Best for    & A model that is somewhat too large
-                & A large step in size
+                & A large step in size, or a new model family
                 & Large layers with redundancy \\
     \bottomrule
   \end{tabular}\par\endgroup
-  \vskip 0.6em
+  \vskip 0.4em
+  \small
   \begin{itemize}
-    \item The three methods give a dense model. After each of them, the
-          quantization of Day 4 gives a factor of 4 more in the flash.
+    \item The three methods give a dense model. Unstructured pruning of
+          Part 1 gives zeros, and normal kernels do not use them. After
+          each method, the quantization of Day 4 gives a factor of 4 more
+          in the flash.
+    \item DistilBERT: 40 percent fewer parameters than BERT, 60 percent
+          faster, 97 percent of its language performance.
   \end{itemize}
   \keypoint{Compare the methods on one plot: accuracy against size and
-    against latency. The lab does this.}
+    latency. The lab does this.}
+  \source{\emph{Machine Learning Systems}, Volume I, chapter 10.}
 \end{frame}
 
 % -------------------------------------------------------------------- exercise
