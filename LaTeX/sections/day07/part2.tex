@@ -253,8 +253,8 @@ torch.onnx.export(model, (example,), "mnv2_static.onnx",
           XNNPACK, the same model is 225 times as fast.
     \item The calculation of Part 1 with one MAC in each clock cycle gave
           125 ms. XNNPACK is more than 11 times faster than this.
-    \item \code{int8} is 2.9 times as fast as \code{float32}. On the work
-          computer of Day 6, \code{int8} was slower. The processor and its
+    \item \code{int8} is 2.9 times as fast as \code{float32}. On the x86
+          processor of Day 6, \code{int8} was slower. The processor and its
           kernels make the difference.
   \end{itemize}
   \keypoint{An export with no optimized backend runs. You cannot use its

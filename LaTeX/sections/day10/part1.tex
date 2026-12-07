@@ -9,10 +9,10 @@
 % The numbers of this part have three origins. Each frame says so in its
 % source line.
 % 1. The GGUF headers of the two lab models, llama3.2:1b and llama3.2:3b of
-%    the Ollama library, read for this course (tools/experiments/day10_gguf.py).
+%    the Ollama library, read for this course.
 %    The shapes, the types, and the counts come from the files.
 % 2. Calculations of this course from these headers and from the block sizes
-%    of ggml-common.h of llama.cpp (tools/experiments/day10_slm.py).
+%    of ggml-common.h of llama.cpp.
 % 3. Numbers that the authors of the sources published: the speed on the
 %    Raspberry Pi 5 (lab "Small Language Models" of Machine Learning Systems)
 %    and the rules of the guide "SLMs at the Edge".
@@ -254,7 +254,7 @@
           own scale $d$.
     \item \code{Q8\_0}: $34 \times 8 / 32 = 8.5$ bits for each weight.
           \code{Q4\_0}: $18 \times 8 / 32 = 4.5$ bits.
-    \item Day 6 used one scale for each tensor or for each channel. A small
+    \item Day 4 used one scale for each tensor or for each channel. A small
           block gives a better fit to the weights, for some more bytes.
   \end{itemize}
   \source{Block definitions in \code{ggml-common.h} of llama.cpp.}
@@ -426,7 +426,7 @@ tokenizer.ggml.tokens  128256 strings
   \end{tikzpicture}
   \vskip 0.3em
   {\scriptsize Example: \code{llama3.2:3b} with a context of 4096 tokens on a
-  Raspberry Pi 5 with 8 GB. The width of ``other'' is not a measurement.\par}
+  Raspberry Pi 5 with 8 GB.\par}
   \vskip 0.4em
   \small
   \begin{enumerate}

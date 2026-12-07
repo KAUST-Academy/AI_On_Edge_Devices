@@ -7,15 +7,11 @@
 %
 % The numbers of this part have three origins. Each frame says so in its
 % source line.
-% 1. An experiment of this course: tools/experiments/day14_lifecycle.py,
-%    values in tools/data/day14/day14_lifecycle.json. A simulated update of
+% 1. An experiment of this course. A simulated update of
 %    100 devices over a bad network (synthetic links, seed 0), and federated
 %    averaging of the Day 6 student CNN on Fashion-MNIST (x86 processor).
-%    Figures from tools/figures/day14_lifecycle.py.
 % 2. The esp32 Arduino core 3.3.12 (the partition table default_8MB.csv,
-%    the rollback setting, the hooks verifyOta and verifyRollbackLater). The
-%    sketch of the frame "Confirm or roll back on the XIAO" compiles for the
-%    board XIAO_ESP32S3 with no warning (271 705 bytes).
+%    the rollback setting, the hooks verifyOta and verifyRollbackLater).
 % 3. The textbook, Volume II (a preview): the edge fleet controls, the
 %    rollout risk formula, the canary steps, the adaptation of each device
 %    class, and federated learning.
@@ -175,8 +171,7 @@ void setup() {
     \item The self-test runs the model on a stored input and compares the
           output, as the test window of Day 3.
   \end{itemize}
-  \source{Hooks of the esp32 Arduino core 3.3.12 (\texttt{esp32-hal-misc.c}).
-    The sketch compiles for \texttt{XIAO\_ESP32S3}.}
+  \source{Hooks of the esp32 Arduino core 3.3.12 (\texttt{esp32-hal-misc.c}).}
 \end{frame}
 
 % ------------------------------------------------------------------ pi switch

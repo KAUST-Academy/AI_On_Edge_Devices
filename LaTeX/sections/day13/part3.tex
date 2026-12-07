@@ -6,11 +6,10 @@
 %
 % The numbers of this part have three origins. Each frame says so in its
 % source line.
-% 1. A simulation of this course: tools/experiments/day13_alerts.py,
-%    values in tools/data/day13/day13_alerts.json. It replays the stored
+% 1. A simulation of this course. It replays the stored
 %    values of each image of the Part 1 experiment (MobileNetV2, 500
 %    Imagenette images) as a camera stream of 10 frames each second, with
-%    independent frames. Figures from tools/figures/day13_alerts.py.
+%    independent frames.
 % 2. The textbook (dashboard views, the false alarm formula, PSI and its
 %    thresholds, retraining on a schedule or on a trigger).
 % 3. The files of Labs/hardware/HW-08 (alert rules, the Python dashboard).
@@ -301,8 +300,8 @@
           15 s.
     \item Option B (the Python dashboard of the lab): the mean confidence of
           the last 20 messages below 0.6. The state bar becomes red.
-    \item The value 0.6 is a first guess of HW-08. In the lab you replace it
-          with a value from your own reference period.
+    \item The value 0.6 is a start value. In the lab you replace it with a
+          value from your own reference period.
   \end{itemize}
   \source{\texttt{Labs/hardware/HW-08/grafana/alert\_rules.yml} and
     \texttt{python\_dashboard/dashboard.py} of this course.}
