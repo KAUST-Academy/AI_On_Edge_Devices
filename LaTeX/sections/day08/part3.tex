@@ -185,24 +185,25 @@
     YOLO11n & 2.6 million  & 6.5   & 0.395 & 0.417 \\
     YOLO11s & 9.4 million  & 21.6  & 0.470 & 0.503 \\
     YOLO11m & 20.1 million & 68.1  & 0.515 & 0.551 \\
-    YOLO11l & 25.3 million & 87.2  & 0.534 & not measured \\
-    YOLO11x & 56.9 million & 195.3 & 0.547 & not measured \\
+    YOLO11l & 25.3 million & 87.2  & 0.534 & 0.566 \\
+    YOLO11x & 56.9 million & 195.3 & 0.547 & 0.591 \\
     \bottomrule
   \end{tabular}
   \vskip 0.4em
   \begin{itemize}
     \item The two last columns give mAP50-95 at 640 pixels. A scale changes
           the number of channels and the number of layers.
-    \item From n to s: 3.3 times the operations for 0.086 more mAP50-95.
-          From s to m: 3.2 times the operations for 0.047 more.
-    \item The gain of each step gets smaller. The cost of each step does
-          not.
+    \item Published, 5000 images: each step gains less (0.075, 0.045,
+          0.019, 0.013 of mAP50-95). The cost of each step does not get
+          smaller.
+    \item 500 images: the step from l to x gains 0.025, more than the step
+          from m to l. A small test set gives noisy differences.
     \item The Raspberry Pi 5 has no accelerator. The lab uses the scale n.
   \end{itemize}
   \keypoint{Start with the smallest scale. Go up only when the accuracy is
     not sufficient and the frame rate has a margin.}
-  \source{Published: the documentation of Ultralytics, 5000 images of
-    COCO. Measured: an experiment of this course.}
+  \source{Published: Ultralytics, 5000 images. 500 images: an experiment
+    of this course.}
 \end{frame}
 
 \begin{frame}{A larger model, or a larger image?}
