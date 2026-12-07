@@ -1,0 +1,580 @@
+% Theory part of the module.
+%
+% Module SY-14 of Section 6.4 of the syllabus: "Linux performance tools on
+% the Raspberry Pi". Type T+L, 90 minutes: about 45 minutes of theory and
+% 45 minutes of lab. Use it after Day 9.
+%
+% Sources: the setup chapter of "Edge AI Engineering" (htop, the swap of
+% Raspberry Pi OS, vcgencmd measure_temp, the temperature in /sys), the
+% chapter "SLMs at the Edge" of the same book (htop and the swap during
+% inference), the guide mtp-rasp of the repository EdgeML-with-Raspberry-Pi
+% (free -h, the column buff/cache, zram), and class 2 of the course IESTI05
+% (ps aux, top, htop, free -h, uptime). The frames on vmstat and
+% /usr/bin/time have no source in these works: the manual pages of the
+% tools give the columns.
+%
+% The module does not teach again: the timing protocol (Day 3, Part 2), the
+% percentiles and the model-only time (Day 9, Part 2), the temperature and
+% the throttle state (Day 9, Part 3), threads and Amdahl (Day 7, Part 1).
+% It names the owner day when it uses them.
+%
+% Size: 15 to 25 frames for 45 minutes of theory.
+
+% ------------------------------------------------------------- 1. the module
+\begin{frame}{Two views of one program}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \small
+      \textbf{From the inside (Day 9)}
+      \begin{itemize}
+        \item The program reads a clock before and after the model.
+        \item It gives the median, the 95th percentile, and the peak memory
+              of one process.
+        \item It sees nothing outside the process.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \textbf{From the outside (this module)}
+      \begin{itemize}
+        \item A tool of the system reads the counters of the kernel.
+        \item It sees every process, every core, the memory, the storage,
+              and the clock.
+        \item It sees no single inference.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vskip 0.6em
+  \small
+  The two views answer different questions. ``Why is the median 40 ms and
+  not 25 ms?'' needs both: the program gives the number, and the tools show
+  what the board did during that time.
+  \keypoint{A benchmark report gives the number. The system tools give the
+    reason.}
+\end{frame}
+
+% ------------------------------------------------------ 2. where from
+\begin{frame}{Where the numbers come from}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      box/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                  align=center, minimum height=0.75cm},
+      tool/.style={draw=darkcyan, rounded corners=2pt, fill=darkcyan!8,
+                   align=center, minimum height=0.6cm, text width=2.4cm}]
+    \node[box, text width=2.6cm] (k) at (0,0) {Linux kernel\\counters};
+    \node[box, text width=2.4cm] (p) at (3.3,0.8) {files in \code{/proc}};
+    \node[box, text width=2.4cm] (s) at (3.3,-0.8) {files in \code{/sys}};
+    \node[box, text width=2.6cm] (f) at (0,-2.0) {firmware of the\\board};
+    \node[tool] (t1) at (6.9,1.6)  {\code{top}, \code{htop}};
+    \node[tool] (t2) at (6.9,0.8)  {\code{ps}};
+    \node[tool] (t3) at (6.9,0.0)  {\code{free}, \code{vmstat}};
+    \node[tool] (t4) at (6.9,-0.8) {\code{/usr/bin/time}};
+    \node[tool] (t5) at (6.9,-2.0) {\code{vcgencmd}};
+    \draw[->] (k) -- (p); \draw[->] (k) -- (s);
+    \draw[->] (p.east) -- (t1.west); \draw[->] (p.east) -- (t2.west);
+    \draw[->] (p.east) -- (t3.west);
+    \draw[->] (s.east) -- (t3.west);
+    \draw[->] (f.east) -- (t5.west);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \small
+  \begin{itemize}
+    \item The system: \code{/proc/stat} (CPU time), \code{/proc/meminfo}
+          (memory), \code{/proc/loadavg} (load).
+    \item One process: \code{/proc/PID/stat} and \code{/proc/PID/status}.
+    \item \code{/usr/bin/time} asks the kernel for the totals of a child
+          process when it ends. \code{vcgencmd} asks the firmware.
+  \end{itemize}
+  \keypoint{The tools read the same counters. They differ in the window and
+    in the format.}
+\end{frame}
+
+% ------------------------------------------------------ 3. counter and window
+\begin{frame}{A counter, two readings, one percent}
+  \small
+  \begin{itemize}
+    \item The kernel counts the CPU time of each process in \emph{ticks}.
+          \code{getconf CLK\_TCK} gives the ticks of one second: 100 on
+          Linux.
+    \item The counter only grows. A tool reads it two times and divides the
+          difference by the time between the readings.
+  \end{itemize}
+  \begin{equation*}
+    \text{CPU percent} = 100 \times
+      \frac{\Delta\,\text{ticks} / \text{CLK\_TCK}}{\Delta t}
+  \end{equation*}
+  \begin{itemize}
+    \item Example: 350 ticks in 1 s is 3.5 s of CPU time in 1 s of wall
+          time. That is 350 percent: 3.5 cores are busy on average.
+    \item 100 percent is one core. A process with 4 busy threads on the 4
+          cores of the Raspberry Pi 5 can show 400 percent.
+    \item The result is a mean over the window $\Delta t$. A window of 3 s
+          cannot show one slow frame of 30 ms.
+  \end{itemize}
+  \keypoint{Each percent of a tool is a mean over its window. Know the
+    window before you compare two tools.}
+\end{frame}
+
+% ------------------------------------------------------ 4. CPU states
+\begin{frame}{Where the CPU time goes}
+  \small
+  The kernel puts each tick of each core into one state:
+  \vskip 0.3em
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lL{3.6cm}L{4.6cm}@{}}
+    \toprule
+    \textbf{State} & \textbf{Meaning} & \textbf{In an inference program} \\
+    \midrule
+    \code{us} user & The code of a program & The arithmetic of the model,
+      the pre-processing in numpy \\
+    \code{sy} system & The kernel works for a program & Reading a camera
+      frame, allocating memory, writing a file \\
+    \code{wa} iowait & Idle, and a read or write is not finished & The model
+      file comes from the microSD card \\
+    \code{id} idle & Nothing to do & A core that the program does not use \\
+    \code{si}, \code{hi} & Interrupts & The network card, the USB camera \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item A model that computes gives a high \code{us}. A program that
+          moves data gives a high \code{sy} or \code{wa}.
+    \item \code{wa} is idle time. A core in \code{wa} can run another
+          program.
+  \end{itemize}
+  \keypoint{The split of the states tells what the program waits for.}
+\end{frame}
+
+% ------------------------------------------------------ 5. load average
+\begin{frame}[fragile]{The load average}
+\begin{lstlisting}[style=shell]
+uptime
+#  10:42:07 up 2:13,  2 users,  load average: 3.92, 2.10, 0.85
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Three numbers: the mean number of tasks that run or wait for a
+          core, over the last 1, 5, and 15 minutes.
+    \item Compare the number with the cores. On the 4 cores of the Raspberry
+          Pi 5, a load of 4 uses all cores. A load of 6 means that 2 tasks
+          wait all the time.
+    \item Linux also counts the tasks that wait for the storage (state
+          \code{D}). A slow microSD card raises the load with no CPU work.
+    \item The three numbers show a trend. 3.92, 2.10, 0.85: the load started
+          a few minutes ago.
+  \end{itemize}
+  \keypoint{Load above the number of cores: the tasks queue. Then read the
+    CPU states to see whether they wait for a core or for the storage.}
+  \source{\code{uptime} for the load average: class 2 of the course IESTI05.}
+\end{frame}
+
+% ------------------------------------------------------ 6. top
+\begin{frame}[fragile]{\code{top}: the system and its processes}
+\begin{lstlisting}[style=shell]
+top - 10:42:07 up 2:13,  2 users,  load average: 3.92, 2.10, 0.85
+Tasks: 168 total,   2 running, 166 sleeping,   0 stopped
+%Cpu(s): 88.1 us,  3.0 sy,  0.0 ni,  8.6 id,  0.2 wa,  0.0 hi,  0.1 si
+MiB Mem :   8059.0 total,   6869.0 free,    602.1 used,    587.9 buff/cache
+MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   7456.9 avail Mem
+
+  PID USER   PR NI    VIRT    RES    SHR S  %CPU %MEM   TIME+ COMMAND
+ 2214 edge   20  0 1268544 312448  98304 R 352.8  3.8 1:50.12 python
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item The header gives the load, the CPU states of all cores together,
+          and the memory. Each row gives one process.
+    \item \code{\%CPU} of a process can pass 100: here 3.5 busy cores.
+    \item Keys: \code{1} one line for each core, \code{H} threads,
+          \code{P} sort by CPU, \code{M} sort by memory, \code{q} quit.
+    \item \code{top -b -n 1} writes one screen to a file. The default window
+          is 3 s. \code{top -d 1} sets 1 s.
+  \end{itemize}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------ 7. htop
+\begin{frame}{\code{htop}: the same counters, one bar for each core}
+  \begin{columns}[t]
+    \begin{column}{0.50\textwidth}
+      \small
+      \begin{itemize}
+        \item One bar for each core, a bar for the memory and one for the
+              swap, then the process list.
+        \item The colours of a core bar: green for user time, red for
+              kernel time.
+        \item The default window is 1.5 s.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.15}
+      \begin{tabular}{@{}lL{3.0cm}@{}}
+        \toprule
+        \textbf{Key} & \textbf{Action} \\
+        \midrule
+        \code{F4} or \code{\textbackslash} & Filter by name, for
+          example \code{python} \\
+        \code{F5} or \code{t} & Tree: the parent and its children \\
+        \code{H} & Show or hide the threads of the programs \\
+        \code{F6} & Sort by a column \\
+        \code{F2} & Setup: add columns \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vskip 0.5em
+  \small
+  Four full bars: the program uses all cores. One full bar: one thread does
+  the work, and more threads will not help.
+  \keypoint{\code{htop} shows at a glance whether the work is spread over
+    the cores.}
+  \source{\emph{Edge AI Engineering}, chapter ``Setup''.}
+\end{frame}
+
+% ------------------------------------------------------ 8. threads
+\begin{frame}[fragile]{The threads of an inference program}
+\begin{lstlisting}[style=shell]
+pgrep -f bench_detect                     # the process ID, for example 2214
+top -H -p 2214                            # one line for each thread
+ps -L -o pid,lwp,psr,pcpu,comm -p 2214    # psr: the core of each thread
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item LiteRT with 4 threads uses the thread that calls the model and 3
+          worker threads. During an inference, the four threads are busy.
+    \item The Python thread also does the capture, the pre-processing, and
+          the post-processing. During that time the three workers sleep.
+    \item \code{htop} also shows idle threads of the libraries, for example
+          of numpy. A large thread count is not a large load.
+    \item The mean of the busy cores is lower than 4 because of the serial
+          steps: the law of Amdahl of Day 7, Part 1.
+  \end{itemize}
+  \keypoint{Count the busy threads, not all threads.}
+\end{frame}
+
+% ------------------------------------------------------ 9. ps
+\begin{frame}[fragile]{\code{ps}: a snapshot, and a trap}
+\begin{lstlisting}[style=shell]
+ps aux | grep python
+# USER   PID %CPU %MEM    VSZ    RSS TTY  STAT START  TIME COMMAND
+# edge  2214  61.1  3.8 1268544 312448 pts/0 Rl+ 10:39 1:50 python pi/...
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{ps} reads the counters one time and stops. Use it in a
+          script, or with \code{grep} to find a process.
+    \item \textbf{The trap:} the \code{\%CPU} of \code{ps} is the CPU time
+          divided by the whole life of the process. It is not the value of
+          the last seconds.
+    \item The program above runs for 180 s and used 110 s of CPU time:
+          \code{ps} shows $110 / 180 = 61$ percent. In the last 3 s,
+          \code{top} shows 353 percent.
+    \item \code{STAT}: \code{R} runs, \code{S} sleeps, \code{D} waits for
+          the storage. \code{l}: it has threads.
+  \end{itemize}
+  \keypoint{For the CPU load now, use \code{top} or \code{htop}, not
+    \code{ps}.}
+  \source{\code{ps aux} with \code{grep}: class 2 of the course IESTI05.
+    Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------ 10. memory of a process
+\begin{frame}{The memory of one process}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \begingroup\centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \draw[coolgray, fill=boxgray] (0,0) rectangle (3.6,3.4);
+        \node[anchor=north west, align=left] at (0,3.4) {\code{VIRT}: all\\
+          the address space};
+        \draw[darkcyan, fill=darkcyan!12] (0.3,0.3) rectangle (3.3,2.1);
+        \node[anchor=north west, align=left] at (0.3,2.1) {\code{RES}: pages\\
+          in the RAM now};
+        \draw[cardinalred, fill=cardinalred!12] (1.8,0.45) rectangle (3.15,1.35);
+        \node[align=center] at (2.47,0.9) {\code{SHR}:\\shared};
+      \end{tikzpicture}\par\endgroup
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \small
+      \begin{itemize}
+        \item \code{VIRT} counts every address that the process reserved.
+              It is large and it means little.
+        \item \code{RES} (\code{RSS} in \code{ps}) counts the pages in the
+              RAM now. This is the number to watch.
+        \item \code{SHR} is the part of \code{RES} that other processes can
+              share: libraries, and model files that the runtime maps from
+              the disk.
+        \item The peak of \code{RES} is \code{VmHWM} in
+              \code{/proc/PID/status}. The script of the Day 9 lab reports
+              this peak.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vskip 0.4em
+  \keypoint{Watch \code{RES} during the run. Its peak is the memory that
+    the device must have for this program.}
+\end{frame}
+
+% ------------------------------------------------------ 11. free
+\begin{frame}[fragile]{\code{free}: the memory of the board}
+\begin{lstlisting}[style=shell]
+free -h
+#        total   used   free  shared  buff/cache  available
+# Mem:   7.9Gi  1.1Gi  4.6Gi    52Mi       2.3Gi      6.8Gi
+# Swap:  2.0Gi     0B  2.0Gi
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item The kernel keeps the files that it read in the free RAM:
+          \code{buff/cache}. It gives the RAM back when a program needs it.
+    \item A small \code{free} is normal. Read \code{available}: the memory
+          that a new program can get with no swap.
+    \item Raspberry Pi OS has a swap of 2 GB in \code{zram}: compressed
+          pages in the RAM. Swap costs CPU time, and the cores then compute
+          less for the model.
+    \item A model file in the cache loads fast the next time. If
+          \code{buff/cache} falls during a run, the kernel removes those
+          pages, and the program reads them again from the card.
+  \end{itemize}
+  \keypoint{Watch \code{available} and \code{buff/cache}, not \code{free}.}
+  \source{\emph{Edge AI Engineering}, chapter ``Setup''; guide mtp-rasp of
+    EdgeML-with-Raspberry-Pi. Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------ 12. vmstat columns
+\begin{frame}[fragile]{\code{vmstat}: the whole system, one line each second}
+\begin{lstlisting}[style=shell]
+vmstat 1 5
+procs ------memory------- -swap- ---io-- -system- ----cpu-----
+ r b swpd    free  buff   cache si so bi bo   in   cs us sy id wa st
+ 0 0    0 4810240 61440 2398208  0  0 35 12  180  310  4  1 95  0  0
+ 4 0    0 4752896 61440 2401280  0  0  0  0 2950 4120 88  3  9  0  0
+\end{lstlisting}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{@{}lL{6.9cm}@{}}
+    \toprule
+    \code{r}, \code{b} & Tasks that run or wait for a core; tasks that wait
+      for the storage \\
+    \code{swpd}, \code{free}, \code{cache} & Memory in KB: in the swap, free,
+      used for the cache of files \\
+    \code{si}, \code{so} & KB each second from the swap and to the swap \\
+    \code{bi}, \code{bo} & Blocks each second read from and written to the
+      storage \\
+    \code{in}, \code{cs} & Interrupts and context switches each second \\
+    \code{us} to \code{st} & The CPU states, in percent of all cores \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.3em
+  \small \textbf{The first line is the mean since the start of the board.}
+  Read the lines after it.
+  \source{The columns: the manual page of \code{vmstat}. Example values of
+    this course.}
+\end{frame}
+
+% ------------------------------------------------------ 13. vmstat rules
+\begin{frame}{Three patterns in \code{vmstat}}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}L{2.2cm}L{3.6cm}L{3.8cm}@{}}
+    \toprule
+    \textbf{Bottleneck} & \textbf{What you see} & \textbf{What to do} \\
+    \midrule
+    CPU & \code{r} larger than the cores, \code{id} near 0, \code{wa}
+      near 0 & A smaller model, \code{int8}, or fewer programs on the
+      board \\
+    Storage & \code{b} larger than 0, \code{wa} high, \code{bi} or
+      \code{bo} high & Load the model one time, write the log in larger
+      parts, or use a faster card \\
+    Memory & \code{si} and \code{so} larger than 0, \code{swpd} grows,
+      \code{sy} grows & Free memory: a smaller model, fewer processes, no
+      desktop \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item A high \code{cs} with a low \code{us}: the threads wait for each
+          other more than they compute.
+    \item Use \code{vmstat 1} during the run, and \code{vmstat 1 10} for a
+          fixed number of lines in a report.
+  \end{itemize}
+  \keypoint{One line of \code{vmstat} shows the CPU, the memory, and the
+    storage at the same time.}
+\end{frame}
+
+% ------------------------------------------------------ 14. /usr/bin/time
+\begin{frame}[fragile]{\code{/usr/bin/time}: the totals of one command}
+\begin{lstlisting}[style=shell]
+/usr/bin/time -v python pi/bench_detect.py --models ... --frames 100
+#   User time (seconds): 31.42
+#   System time (seconds): 1.87
+#   Elapsed (wall clock) time (h:mm:ss or m:ss): 0:14.20
+#   Maximum resident set size (kbytes): 318720
+#   Major (requiring I/O) page faults: 412
+#   Voluntary context switches: 9310
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{time} of the shell gives three lines only. The program
+          \code{/usr/bin/time -v} gives the full list.
+    \item $(\text{user} + \text{system}) / \text{elapsed}$ is the mean of
+          the busy cores: $(31.42 + 1.87) / 14.20 = 2.34$ cores.
+    \item \code{Maximum resident set size}: the peak of \code{RES} for the
+          whole command.
+    \item \code{Major page faults}: pages that came from the storage, for
+          example a model file that is not in the cache.
+  \end{itemize}
+  \keypoint{The totals include the start: the import, the load of the model,
+    and the warm-up.}
+  \source{The fields: the manual page of \code{time}. Example values of this
+    course.}
+\end{frame}
+
+% ------------------------------------------------------ 15. clock
+\begin{frame}[fragile]{The clock of the cores changes with the load}
+\begin{lstlisting}[style=shell]
+cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor   # e.g. ondemand
+vcgencmd measure_clock arm      # frequency(...)= the clock in Hz
+watch -n 1 'vcgencmd measure_clock arm; vcgencmd measure_temp'
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Recap of Day 9, Part 3: the temperature, the throttle state, and
+          the file \code{scaling\_cur\_freq}.
+    \item New: the \emph{governor} of Linux selects the clock. With the
+          governor \code{ondemand}, the cores of the Raspberry Pi 5 run at
+          1.5 GHz when the board is idle and at 2.4 GHz under load. Read the
+          governor of your card first.
+    \item The first inferences after an idle time can start at the low
+          clock. That is one more reason for the warm-up runs of Day 9,
+          Part 2.
+    \item The \code{watch} line shows the clock and the temperature each
+          second in a second terminal. A clock below 2.4 GHz under load and
+          a hot board: the board throttles.
+  \end{itemize}
+  \keypoint{Read the clock under load. The idle clock says nothing about the
+    benchmark.}
+  \source{The documentation of the Raspberry Pi. \emph{Edge AI
+    Engineering}, chapter ``Setup''.}
+\end{frame}
+
+% ------------------------------------------------------ 16. the cost of a tool
+\begin{frame}{A tool changes what it measures}
+  \small
+  \begin{itemize}
+    \item Each tool is a process. \code{htop} with a window of 0.1 s uses a
+          part of a core, and the model gets less.
+    \item A tool on the screen of the desktop costs more than the same tool
+          in an SSH terminal.
+    \item Use a window of 1 s or more, and stop the tools that you do not
+          read.
+  \end{itemize}
+  \vskip 0.3em
+  \textbf{Four errors with the tools}
+  \begin{enumerate}
+    \item Read the first line of \code{vmstat} as a value of now.
+    \item Read the \code{\%CPU} of \code{ps} as a value of now.
+    \item Read the column \code{free} as the memory that a program can get.
+    \item Read a percent with a window of 3 s and conclude on one frame.
+  \end{enumerate}
+  \keypoint{Write the tool, its options, and its window next to each number
+    of a report.}
+\end{frame}
+
+% ------------------------------------------------------ 17. which tool
+\begin{frame}{Which tool for which question}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}L{4.4cm}L{2.3cm}L{2.6cm}@{}}
+    \toprule
+    \textbf{Question} & \textbf{Tool} & \textbf{Window} \\
+    \midrule
+    Is the board busy? Since when? & \code{uptime} & 1, 5, 15 min \\
+    Which program uses the CPU and the memory? & \code{top}, \code{htop} &
+      3 s, 1.5 s \\
+    Are the cores used in parallel? & \code{htop}, \code{top -H} &
+      1.5 s, 3 s \\
+    Does a program still run? Its ID? & \code{ps}, \code{pgrep} & one
+      reading \\
+    How much memory can a new program get? & \code{free -h} & one
+      reading \\
+    CPU, storage, or swap? & \code{vmstat 1} & 1 s \\
+    Total cost of one command? & \code{/usr/bin/time -v} & the whole
+      command \\
+    Clock, temperature, throttle? & \code{vcgencmd} & one reading \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.5em
+  \keypoint{Each tool gives one view. Two tools at the same time give the
+    reason.}
+\end{frame}
+
+% ------------------------------------------------------ 18. the report
+\begin{frame}{The numbers of the Day 9 report and the tools}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}L{2.8cm}L{3.0cm}L{3.5cm}@{}}
+    \toprule
+    \textbf{Number of the report} & \textbf{From the program} &
+      \textbf{From a system tool} \\
+    \midrule
+    Median, 95th percentile & The clock around the model & No tool: the
+      windows are too long \\
+    Frame rate & The clock around the frame & No tool \\
+    Peak RAM & \code{VmHWM} of the process & \code{RES} in \code{htop};
+      the maximum of \code{/usr/bin/time} \\
+    Busy cores & No value & \code{\%CPU} / 100 in \code{top};
+      (user + system) / elapsed \\
+    Temperature, throttle & \code{vcgencmd} in the script & \code{vcgencmd}
+      in a second terminal \\
+    CPU, storage, swap & No value & \code{vmstat 1} \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.5em
+  \small
+  The maximum of \code{/usr/bin/time} includes the start of the program, so
+  it can be larger than the peak of the timed part.
+  \keypoint{The latency comes from the program. The explanation of the
+    latency comes from the tools.}
+\end{frame}
+
+% ------------------------------------------------------ 19. exercise
+\begin{frame}[fragile]{Exercise: find the bottleneck}
+  \begin{exerciseblock}
+    \small Three Raspberry Pi 5 boards run a detector. Each line is a line of
+    \code{vmstat 1} during the run. Name the bottleneck of each board, give
+    the columns that show it, and propose one action.
+\begin{lstlisting}[style=shell]
+    r  b   swpd   free  cache   si   so    bi   bo  us sy id wa
+A:  7  0      0 4630112 2390400   0    0     0    8  96  4  0  0
+B:  1  2      0 5120400  402100   0    0 28400   12  14  5 31 50
+C:  3  1 812400   61200   98400 2210 3480   320   40  41 38  6 15
+\end{lstlisting}
+  \end{exerciseblock}
+  \source{Example values of this course.}
+\end{frame}
+
+\begin{frame}{Answer: find the bottleneck}
+  \begin{answerblock}
+    \small
+    \begin{enumerate}
+      \item \textbf{A: CPU.} \code{r} = 7 on 4 cores, \code{id} = 0,
+            \code{wa} = 0. Three tasks wait for a core all the time. Stop
+            the second program, or use a smaller or an \code{int8} model.
+      \item \textbf{B: storage.} \code{b} = 2, \code{wa} = 50, \code{bi} =
+            28400 blocks each second. The program reads from the card,
+            for example a model or images that are not in the cache. Load
+            the files one time before the loop.
+      \item \textbf{C: memory.} \code{swpd} = 812400 KB, \code{si} and
+            \code{so} in thousands, \code{free} and \code{cache} small,
+            \code{sy} = 38. The kernel compresses pages all the time. Use a
+            smaller model or stop other processes.
+    \end{enumerate}
+    In B, the load average is high, but the cores are 31 percent idle: the
+    load also counts the tasks that wait for the storage.
+  \end{answerblock}
+\end{frame}

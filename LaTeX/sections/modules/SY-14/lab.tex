@@ -1,0 +1,212 @@
+% Lab part of the module.
+%
+% Module SY-14 of Section 6.4 of the syllabus: "Linux performance tools on
+% the Raspberry Pi". Type T+L, 90 minutes: about 45 minutes of theory and
+% 45 minutes of lab. The lab runs the detector of Day 8 on the Raspberry Pi 5
+% and reads it with the tools of the system at the same time.
+%
+% The parts follow the README of the lab folder. The frames show the
+% commands and the form of the output. The students measure the values.
+
+% --------------------------------------------------------------- 1. the goal
+\begin{frame}{Lab: goal and plan}
+  \small
+  \begin{itemize}
+    \item \textbf{Goal.} You run the detector of Day 8 and read it with the
+          tools of the system at the same time. Then you say which tool
+          gives which number of a benchmark report.
+    \item \textbf{Deliverable.} The file \code{report.md} with the tables
+          of Parts A to D, the answers, and the Decision Log.
+  \end{itemize}
+  \vskip 0.5em
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{1.0cm}L{7.2cm}L{1.5cm}@{}}
+    \toprule
+    Part & Content & Time \\
+    \midrule
+    A & The board at rest: the reference values & 10 min \\
+    B & The detector under the tools, with 4 threads and with 1 thread &
+      15 min \\
+    C & Read the counters of the kernel in Python: tasks C1 and C2 &
+      10 min \\
+    D & The totals of one command, and the match with the Day 9 report &
+      10 min \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------------------ 2. the setup
+\begin{frame}[fragile]{Lab: two terminals}
+\begin{lstlisting}[style=shell]
+scp -r modules/SY-14 edge@pi-NN.local:~/edgeai/   # on the laptop, in Labs/
+ssh edge@pi-NN.local                              # terminal 1: the detector
+ssh edge@pi-NN.local                              # terminal 2: the tools
+\end{lstlisting}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{3.6cm}L{5.6cm}@{}}
+    \toprule
+    File & Content \\
+    \midrule
+    \code{report.md} & The report to hand in \\
+    \code{proc\_watch.py} & Part C. Tasks C1 and C2. \\
+    \code{solutions/} & The complete script and an example report \\
+    \code{pi/bench\_detect.py} of Day 8 & The detector, with your model
+      \code{cupbottle\_320.tflite} \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.5em
+  \begin{itemize}
+    \item Close each other program on the board. A desktop or a browser
+          changes every value.
+    \item The detector needs Task D1 of Day 8. If it is not complete, use
+          \code{solutions/pi/bench\_detect.py} of the Day 8 folder.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 3. part A
+\begin{frame}[fragile]{Part A: the board at rest (10 min)}
+\begin{lstlisting}[style=shell]
+uptime
+free -h
+vmstat 1 5
+cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+vcgencmd measure_clock arm
+vcgencmd measure_temp
+ls -l /usr/bin/time
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \textbf{You record:} the load, \code{available} and
+          \code{buff/cache}, \code{r}, \code{us}, and \code{id}, the
+          governor, the clock in MHz, and the temperature.
+    \item Use the last line of \code{vmstat}. The first line is the mean
+          since the start of the board.
+    \item These values are the reference for Part B.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 4. part B
+\begin{frame}[fragile]{Part B: the detector under the tools (15 min)}
+\begin{lstlisting}[style=shell]
+cd ~/edgeai/day08 && source ~/yolo/bin/activate        # terminal 1
+python pi/bench_detect.py --models models/cupbottle_320.tflite \
+    --frames 3000 --threads 4
+
+htop              # terminal 2: F4 "python", then H for the threads
+PID=$(pgrep -f bench_detect | head -1)
+top -b -n 2 -d 3 -p $PID | tail -2
+ps -p $PID -o pid,pcpu,rss,etime,time,comm
+vmstat 1 6; free -h
+vcgencmd measure_clock arm; vcgencmd measure_temp
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \textbf{In \code{htop}:} the full core bars, the threads above
+          50 percent, and the \code{RES} of the detector.
+    \item \textbf{Then:} \code{\%CPU} of \code{top} and of \code{ps},
+          \code{r}, \code{us}, \code{sy}, \code{wa}, \code{cs},
+          \code{available}, the clock, and the temperature.
+    \item Stop with \code{Ctrl+C}. Repeat with \code{--threads 1
+          --frames 300}.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 5. part C
+\begin{frame}{Part C: read the counters in Python (10 min)}
+  \small
+  \begin{enumerate}
+    \item \textbf{Task C1.} Complete \code{cpu\_percent}: the CPU percent of
+          a process from two readings of its counter of ticks.
+    \item \textbf{Task C2.} Complete \code{cpu\_split}: the shares
+          \code{us}, \code{sy}, \code{id}, and \code{wa} of the whole system
+          from two readings of \code{/proc/stat}.
+    \item Check: \code{python3 proc\_watch.py --check}.
+    \item Start the detector with 4 threads again, and run in terminal 2:\\
+          \code{python3 proc\_watch.py \$(pgrep -f bench\_detect | head -1)
+          --count 15}
+  \end{enumerate}
+  \vskip 0.4em
+  \begin{center}
+  \footnotesize
+  \begin{tabular}{@{}l@{}}
+    \toprule
+    \code{Task C1: complete} \\
+    \code{Task C2: complete} \\
+    \code{time\_s cpu\_pct rss\_mb hwm\_mb threads | us sy id wa | load1 ...} \\
+    \code{Mean CPU percent of the process: ..., that is ... busy cores.} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \small The check of Task C1: 350 ticks in 1 s at 100 ticks in one second
+  give 350 percent. Compare your mean with the \code{\%CPU} of \code{top}.
+\end{frame}
+
+% ---------------------------------------------------------------- 6. part D
+\begin{frame}[fragile]{Part D: the totals of one command (10 min)}
+\begin{lstlisting}[style=shell]
+sync; echo 3 | sudo tee /proc/sys/vm/drop_caches         # empty the cache
+/usr/bin/time -v -o time_cold.txt python pi/bench_detect.py \
+    --models models/cupbottle_320.tflite --frames 100 --threads 4
+/usr/bin/time -v -o time_warm.txt python pi/bench_detect.py \
+    --models models/cupbottle_320.tflite --frames 100 --threads 4
+cat time_cold.txt time_warm.txt
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \textbf{You record:} elapsed, user, and system time, the busy
+          cores $(\text{user} + \text{system}) / \text{elapsed}$, the
+          maximum resident set size, the major page faults, the voluntary
+          context switches, and the frame rate.
+    \item The cold run reads the packages and the model from the card. The
+          warm run reads them from the cache.
+    \item Then fill the match table: the source of each number of the
+          Day 9 report.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------ 7. the check
+\begin{frame}{Check criterion and Decision Log}
+  \small
+  \begin{itemize}
+    \item Part A has the reference values of the board at rest.
+    \item Part B has the values for 4 threads and for 1 thread, with the
+          tool of each value.
+    \item \code{proc\_watch.py --check} prints \code{complete} for tasks C1
+          and C2, and the report compares its mean with \code{top}.
+    \item Part D has a cold and a warm run, and the report explains the
+          difference of the major page faults.
+    \item The match table names a source for each number of the Day 9
+          report, and the numbers that no system tool gives.
+  \end{itemize}
+  \vskip 0.5em
+  \keypoint{Question of the Decision Log: the detector must share the board
+    with an MQTT client and a logger. How many threads do you give the
+    detector, and which number of your tools decides it?}
+\end{frame}
+
+% ------------------------------------------------------- 8. common problems
+\begin{frame}{Common problems}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}L{4.0cm}L{5.2cm}@{}}
+    \toprule
+    Problem & Fix \\
+    \midrule
+    \code{pgrep -f bench\_detect} prints nothing & The detector stopped.
+      Look at terminal 1 and start it again. \\
+    \code{pgrep} prints two numbers & Two copies run. Stop both with
+      \code{pkill -f bench\_detect} and start one. \\
+    \code{/usr/bin/time: No such file} & Install the package:
+      \code{sudo apt install time}. The \code{time} of the shell gives
+      three lines only. \\
+    \code{Task D1: not complete} & Use \code{solutions/pi/bench\_detect.py}
+      of the Day 8 folder. \\
+    \code{htop} shows many idle threads & The libraries start them. Count
+      the threads with a high \code{CPU\%}. \\
+    \code{top} shows 100 for all cores & Press \code{I} in \code{top} to
+      switch the mode. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}

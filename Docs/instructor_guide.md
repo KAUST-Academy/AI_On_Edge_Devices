@@ -437,6 +437,10 @@ Before:
       students estimate the energy from the data sheet values and from the
       published values of the README.
 - [ ] Each Raspberry Pi has the model files of Days 7 and 8.
+- [ ] Decide whether to use the module SY-14 (Linux performance tools) after
+      the day. Its deck is `Lectures/modules/Module_SY-14.pdf`, its lab is
+      `Labs/modules/SY-14/`, and it needs the program `/usr/bin/time` on the
+      card: `sudo apt install time` if the file is not there.
 
 Lab:
 

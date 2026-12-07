@@ -108,6 +108,7 @@ topic. The syllabus lists every module:
 | MC-5 | Keyword spotting features and training in Python | 5 | [theory](Lectures/modules/Module_MC-5.pdf) | [lab](Lectures/modules/Module_MC-5.pdf) | [`Labs/modules/MC-5/`](Labs/modules/MC-5/README.md) |
 | TH-9 | The machine learning paradigm | 1 (optional reading) | [theory](Lectures/modules/Module_TH-9.pdf) | | |
 | TH-37 | The D·A·M taxonomy: find the bottleneck | 7, 14 | [theory](Lectures/modules/Module_TH-37.pdf) | | |
+| SY-14 | Linux performance tools on the Raspberry Pi | 9 | [theory](Lectures/modules/Module_SY-14.pdf) | [lab](Lectures/modules/Module_SY-14.pdf) | [`Labs/modules/SY-14/`](Labs/modules/SY-14/README.md) |
 
 A module with a lab has a lab part in the same deck and a lab folder
 `Labs/modules/<ID>/`. The two columns stay empty for a module of theory only.

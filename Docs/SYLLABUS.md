@@ -110,6 +110,7 @@ Use a backup module when:
 | Data collection | Edge Impulse Studio account and Edge Impulse CLI |
 | Generative AI | Ollama and the Ollama Python library. |
 | Networking | Mosquitto, `paho-mqtt`, PubSubClient, MediaMTX, FFmpeg, OpenCV, `iperf3` |
+| Profiling (module SY-14) | Linux tools: `top`, `htop`, `free`, `vmstat`, `/usr/bin/time` (package `time`), `vcgencmd` |
 | Monitoring | Grafana with Prometheus. Fallback: a Python dashboard. |
 | Optional simulation labs | `marimo` and `mlsysim` (interactive labs from the book) |
 
@@ -484,6 +485,10 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 - *Deliverable:* the benchmark report.
 - *Check:* each number has a method (repetitions, warm-up, input), and the report compares the same task on both boards.
 
+**Backup modules**
+
+- SY-14: Linux performance tools on the Raspberry Pi (90 min, theory and lab). Use it after the day. It reads the detector of Day 8 with `top`, `htop`, `ps`, `free`, `vmstat`, `/usr/bin/time`, and `vcgencmd`, and needs no extra hardware.
+
 
 
 
@@ -716,6 +721,14 @@ Each module has the same parts, so that you can present it alone:
 
 - **MC-3.** Time-domain statistics, FFT, and spectral power as model inputs. The lab computes the features in a notebook and compares five inputs for the same motion task. *Exercise:* a window of 2 s at 50 Hz needs the power down to 0.4 Hz. Give the FFT length, the number of values of one axis, and the number of values of the vector of the three axes. Deck: `Lectures/modules/Module_MC-3.pdf`. Lab: `Labs/modules/MC-3/`.
 - **MC-5.** Compute MFCC features and train the keyword classifier in a notebook, without Edge Impulse training. The lab computes the Mel filter bank and the cepstral coefficients with numpy, then compares the raw audio, the log Mel spectrogram, and the cepstrum. *Exercise:* count the values of one second of audio before and after the pipeline, count the operations of the first convolution, and name the step that reduces the number of values the most. Deck: `Lectures/modules/Module_MC-5.pdf`. Lab: `Labs/modules/MC-5/`. The lab needs the public dataset of Edge Impulse, which a script of the lab folder downloads (139 MB).
+
+**Systems modules**
+
+| ID | Module | Type | Time | Fits day |
+|---|---|---|---|---|
+| SY-14 | Linux performance tools on the Raspberry Pi | T+L | 90 min | 9 |
+
+- **SY-14.** The tools that measure a running system: `top` and `htop` for the CPU and the processes, `free` for the memory, `vmstat` for the wait states, `/usr/bin/time` for one command, `vcgencmd` for the clock and the temperature of the Raspberry Pi. Each tool gives one view. The lab runs the Day 8 detector and reads each tool at the same time, then explains which view matches which number of the Day 9 report. *Exercise:* find the bottleneck of three boards in their `vmstat` lines. Deck: `Lectures/modules/Module_SY-14.pdf`. Lab: `Labs/modules/SY-14/`.
 
 **Recap and theory modules**
 

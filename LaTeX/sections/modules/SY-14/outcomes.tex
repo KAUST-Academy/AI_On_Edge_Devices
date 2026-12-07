@@ -1,0 +1,25 @@
+% Learning outcomes of the module. Module SY-14 of Section 6.4 of the
+% syllabus: "Linux performance tools on the Raspberry Pi". Type T+L,
+% 90 minutes. Use it after Day 9.
+% The syllabus gives no list of outcomes, so the four outcomes come from its
+% description: the tools top, htop, free, vmstat, /usr/bin/time, and
+% vcgencmd, one view for each tool, and the match with the numbers of the
+% Day 9 report.
+\begin{frame}{Learning outcomes}
+  After this module you can:
+  \begin{itemize}
+    \item Explain how a tool turns a counter of the kernel into a percent,
+          and why the result depends on the window of the tool.
+    \item Read the CPU, the threads, and the memory of an inference program
+          with \code{top}, \code{htop}, \code{ps}, and \code{free}.
+    \item Find a CPU, a storage, or a memory bottleneck in the output of
+          \code{vmstat}, and measure one command with \code{/usr/bin/time}.
+    \item Say which tool gives which number of a benchmark report, and which
+          number no tool can give.
+  \end{itemize}
+  \vskip 0.4em
+  \small
+  Use this module after Day 9. Day 9 measures the latency, the peak memory,
+  and the temperature from inside the program. This module measures the
+  same program from the outside, with the tools of the system.
+\end{frame}
