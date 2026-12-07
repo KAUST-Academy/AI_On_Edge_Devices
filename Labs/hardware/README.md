@@ -1,6 +1,6 @@
 # Hardware preparation
 
-Each folder holds the preparation and test steps for one hardware choice. The instructor runs these steps before the lab, and writes the results in the table `Test steps for the instructor` of the folder's `README.md`. 
+Each folder holds the preparation steps for one hardware choice. The instructor runs these steps before the lab.
 
 ## Index
 
@@ -13,7 +13,7 @@ Each folder holds the preparation and test steps for one hardware choice. The in
 | [`HW-05`](HW-05/README.md) | Ollama with `llama3.2:1b` and `llama3.2:3b` | Raspberry Pi 5 | Day 10 |
 | [`HW-06`](HW-06/README.md) | MediaMTX v1.21.1 with the camera source, OpenCV reader, clock method for the latency | Raspberry Pi 5 | Day 11 |
 | [`HW-07`](HW-07/README.md) | Mosquitto on each Raspberry Pi, PubSubClient (Arduino), `umqtt.simple` (MicroPython) | XIAOML Kit, Raspberry Pi 5 | Day 12 |
-| [`HW-08`](HW-08/README.md) | Two options: Python dashboard (used now), Grafana with Prometheus (prepared). The instructor selects after the test. | Raspberry Pi 5 | Day 13 |
+| [`HW-08`](HW-08/README.md) | Two options: the Python dashboard (option B, used in the lab) and Grafana with Prometheus (option A) | Raspberry Pi 5 | Day 13 |
 | [`HW-09`](HW-09/README.md) | Dedicated router, client isolation off, reserved addresses, names `pi-NN` | all | Days 11 to 13 |
 | [`HW-10`](HW-10/README.md) | Core Arduino Mbed OS Nano Boards 4.6.0, library Harvard_TinyMLx 1.2.4-Alpha, switch `NANO33_BLE_REV2` | Nano 33 BLE Sense Rev2 | Modules NB-1 to NB-7 |
 

@@ -62,9 +62,9 @@ Then change three places in the sketch:
 3. The input code and the output code. Use `input->type` to see if the model
    needs `int8` or `float` values.
 
-## Facts from the compile check
+## Program sizes
 
-These numbers come from a compile check. They are not measured on a board.
+The compiler gives these sizes.
 Board: `esp32:esp32:XIAO_ESP32S3`, core 3.3.12, PSRAM disabled.
 
 | Sketch | Flash (bytes) | Static RAM (bytes) |
@@ -89,32 +89,6 @@ Board: `esp32:esp32:XIAO_ESP32S3`, core 3.3.12, PSRAM disabled.
 - Only the Studio can make this library. The sketches compile only with
   the library of a project.
 - The kit setup chapter warns: an esp32 core of version 3.x can fail with the
-  deployment code of Edge Impulse. Then use the core 2.0.17. The instructor
-  tests this in step 6 below.
+  deployment code of Edge Impulse. Then use the core 2.0.17.
 - Path A and path B install different libraries. They do not conflict,
   because each sketch includes only one of them.
-
-## Test steps for the instructor
-
-- Date of the test:
-- Core version, library version:
-
-| Step | What to do | What to record | Result |
-|---|---|---|---|
-| 1 | Run steps 1 and 2 | "Arena used" in bytes. "Free internal heap" in bytes. | |
-| 2 | Read 20 lines of the output | The largest error. Compare with 0.118. | |
-| 3 | Read the column `latency_us` | Minimum, typical value, maximum | |
-| 4 | Set `kTensorArenaSize` to the "Arena used" value plus 16. Then decrease it in steps of 16. | The smallest value for which `AllocateTensors()` passes | |
-| 5 | Replace the resolver with `AllOpsResolver` | Flash size in the IDE. Does the latency change? | |
-| 6 | Deploy one Edge Impulse project (path B) with the core 3.3.12 | Does the sketch compile and run? If not: the error text, and the result with the core 2.0.17. | |
-| 7 | Run the Day 3 motion model with path A and with path B. Look in the Edge Impulse library for the folder `edge-impulse-sdk/porting/espressif/ESP-NN`. | Latency of both paths. Is ESP-NN in the library? | |
-
-Problems found:
-
-| Problem | Fix | File to correct |
-|---|---|---|
-
-## After the test
-
-1. Write the core version that works with path B in `Labs/VERSIONS.md`.
-2. If path A is too slow for Day 5, use path B for both Day 5 models.

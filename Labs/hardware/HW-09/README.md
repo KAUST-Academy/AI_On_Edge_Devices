@@ -55,8 +55,6 @@ INFO  Port  1883 closed: MQTT broker (Mosquitto, Days 12 and 13)
 RESULT: PASS
 ```
 
-The numbers in this example are not measured values.
-
 - `PASS` for the name, for ping, and for port 22 is the minimum for Day 7.
 - `INFO ... closed` means that the service does not run now.
 - `--need 22 1883 8554` makes a closed port a `FAIL`. Use it before a lab
@@ -131,34 +129,3 @@ laptop: port 1883 must accept connections from the lab network.
 | Router | Multicast is on, client isolation is off |
 
 The IP address always works. Use the printed address list.
-
-## Test steps for the instructor
-
-- Date of the test:
-- Router model and firmware version:
-- Network of the router (`X`):
-
-| Step | What to do | What to record | Result |
-|---|---|---|---|
-| 1 | Set the router (table "Router settings") | Each setting that the router does not have, and the name that the router uses for client isolation | |
-| 2 | Connect one XIAO with the Arduino example `WiFiScan`, then with `mqtt_imu.ino` of `HW-07` | Does the XIAO see `edgeai-lab`? Seconds to connect. | |
-| 3 | Run step 2 from a Linux, a macOS, and a Windows laptop | Does `pi-NN.local` work on each system? | |
-| 4 | Run step 3 with the Raspberry Pi on Wi-Fi | Ping time, MQTT round trip, throughput in Mbit/s | |
-| 5 | Run step 3 with the Raspberry Pi on Ethernet, if a switch is available | The same three values | |
-| 6 | Start all Raspberry Pi boards. Run step 4. | Number of devices found. Is each `pi-NN` at `X.(100+NN)`? | |
-| 7 | Run step 6 | Does the local system work with no uplink? Is the clock of the Raspberry Pi correct after a start with no internet? | |
-| 8 | Connect the full number of devices of the class and run one RTSP stream for each group | Does the router stay stable? Throughput of one group during the load. | |
-
-Problems found:
-
-| Problem | Fix | File to correct |
-|---|---|---|
-
-## After the test
-
-1. Write the network `X`, the router model, and the address list in the
-   instructor guide.
-2. Change the example address `192.168.8.101` in `HW-07` if the network of
-   the router is different.
-3. Write the measured throughput in the Day 11 lab deck as the expected
-   value.

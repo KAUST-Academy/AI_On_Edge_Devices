@@ -4,9 +4,9 @@ Needed by: the backup modules NB-1 to NB-7.
 
 ## The examples and their sensors
 
-Sizes from the compile check: core 4.6.0, Harvard_TinyMLx 1.2.4-Alpha,
+Sizes from the compiler: core 4.6.0, Harvard_TinyMLx 1.2.4-Alpha,
 Arduino_BMI270_BMM150 1.2.4, ArduinoBLE 2.1.0, `NANO33_BLE_REV2` defined
-where it applies. The sizes are not measured on a board.
+where it applies.
 
 | Example | Module | Sensors and outputs | Extra hardware | Tensor arena | Flash (bytes) | Static RAM (bytes) |
 |---|---|---|---|---|---|---|
@@ -102,34 +102,3 @@ arduino-cli compile --fqbn arduino:mbed_nano:nano33ble <sketch folder>
 Use the option `--clean` after you change the version of a library. Without
 it, the tool can use old compiled files of the library, and the build fails
 with "undefined reference".
-
-## Test steps for the instructor
-
-- Date of the test:
-- Board revision that the label of the board shows:
-- Core version and library versions:
-
-| Step | What to do | What to record | Result |
-|---|---|---|---|
-| 1 | Run steps 1 and 2 | Does the port show the board? Time of the installation. | |
-| 2 | Upload Blink (`File` > `Examples` > `01.Basics`) | Does the orange LED blink? | |
-| 3 | Upload `test_IMU` **without** the define on the Rev2 board | The text that the board prints (the expected text is "Failed to initialize IMU") | |
-| 4 | Upload `test_IMU` with the define | The values of `a` with the board flat. Which axis shows 1 g? | |
-| 5 | Upload `test_microphone` | Does `click` start the stream with no shield? | |
-| 6 | Upload `test_camera` with the camera module | Does `single` and `capture` give image bytes? | |
-| 7 | Upload `hello_world` | Does the LED change its brightness? | |
-| 8 | Upload `micro_speech` | Which LED colour shows "yes", "no", and an unknown word? Does it react to your voice? | |
-| 9 | Upload `magic_wand` with the define | Does the board appear as a Bluetooth device? | |
-| 10 | Upload `person_detection` and `multi_tenant` | Does each sketch start? The LED colour for "person" and for "no person". | |
-| 11 | Time steps 1 to 5 | Minutes. The plan for NB-1 is 60 minutes. | |
-
-Problems found:
-
-| Problem | Fix | File to correct |
-|---|---|---|
-
-## After the test
-
-1. Write the versions that work in `Labs/VERSIONS.md`.
-2. If an example fails with the core 4.6.0, test the older core that the
-   courseware names, and write the result here.

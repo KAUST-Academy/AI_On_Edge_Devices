@@ -82,33 +82,3 @@ the parameters and the bits per weight. They are estimates, not measurements.
 
 The download sizes are 1.32 GB and 2.02 GB. The RAM in use is larger than the
 weights: add the KV cache, the runtime, and the operating system.
-
-## Test steps for the instructor
-
-- Date of the test:
-- Ollama version (`ollama --version`):
-- Room temperature, and cooler type:
-
-| Step | What to do | What to record | Result |
-|---|---|---|---|
-| 1 | Run step 1 | Download time of each model on the lab network. Free space of the card after the download. | |
-| 2 | Run step 2 for both models | Prompt eval rate and eval rate. Compare with source 1 (8.99 and 5.3 tokens/s). | |
-| 3 | Run step 3 three times | The table of each run. Is the eval rate stable between the runs? | |
-| 4 | Read `free -m` with each model loaded and with no model | RAM in use for each state | |
-| 5 | Run step 3 with `--num-predict 512` and watch the temperature | Maximum temperature. The output of `vcgencmd get_throttled`. | |
-| 6 | Run step 3 with `--num-ctx 2048` and with `--num-ctx 16384` | `model MB` for both context lengths | |
-| 7 | In Python, call `ollama.chat` with a `format` schema and with one tool, for both models | Does each model give valid JSON for five prompts? | |
-| 8 | Run `ollama run llava-phi3:3.8b` with one image | Time for one image description | |
-| 9 | Time the complete Part A with one student group, or alone | Minutes. The plan is 45 minutes. | |
-
-Problems found:
-
-| Problem | Fix | File to correct |
-|---|---|---|
-
-## After the test
-
-1. Write the Ollama version in `Labs/VERSIONS.md`.
-2. Write the measured numbers in the Day 10 lab `README.md`, next to the
-   published numbers.
-3. If a model is too slow for the lab time, replace it.

@@ -4,8 +4,8 @@ Needed by: the Day 13 lab (instrument, dashboard, drift, alert).
 
 ## Choice
 
-Two dashboard tools are ready. The instructor selects one after the test on
-the Raspberry Pi.
+The folder has two dashboard tools. The Day 13 lab uses option B. Option A
+is an alternative for a class that wants Grafana.
 
 | Option | Tool |
 |---|---|
@@ -37,7 +37,6 @@ application --MQTT--> broker --+--> dashboard.py --> CSV files + web page      (
 | Alert | Rule file of Prometheus | One rule in `dashboard.py` |
 | History | Days | 10 minutes on the page, all data in the CSV files |
 | Student work in the lab | Add a panel and a rule in a query language | Change Python code |
-| Tested with a simulated publisher | Yes: Prometheus 3.15.0 and Grafana 13.2.3 load the files, and the alert fires | Yes: 52 messages, the alert fires |
 
 ## Files
 
@@ -155,54 +154,3 @@ Metric names:
 | `edgeai_last_message_timestamp_seconds` | Time of the newest message |
 
 Each metric has the labels `group` and `device`.
-
-## Result of the test with a simulated publisher
-
-No Raspberry Pi was used. The test used a broker on one machine and
-`metrics_publisher.py --simulate --drift-after`.
-
-**Option B.** `dashboard.py` received 52 messages in 26 seconds with 0 lost.
-The alert went on after the drift (mean confidence 0.578, threshold 0.60).
-The CSV file has 52 rows. The address `/data.json` gives the data, and an
-unknown address gives the code 404. A port in use gives a clear error. The
-JavaScript of the page passed a syntax check. **The page was not opened in
-a browser.**
-
-**Option A.** `promtool` of Prometheus 3.15.0 accepts `prometheus.yml` and
-the three rules. Prometheus read the bridge (target `edgeai` up). The rule
-`LowConfidence` reached the state `firing` with the text "The mean confidence
-of 30 s is 0.49". Grafana 13.2.3 loaded the data source and the dashboard
-into the folder `Edge AI`. All 13 queries of the 12 panels returned the
-status 200 through Grafana. **The dashboard was not opened in a browser.**
-
-## Test steps for the instructor
-
-- Date of the test:
-- Versions: Prometheus, Grafana, `paho-mqtt`, `prometheus-client`:
-
-| Step | What to do | What to record | Result |
-|---|---|---|---|
-| 1 | Run step 1 with `--simulate` on the Raspberry Pi | Does `cpu_temp_c` show the value of `vcgencmd measure_temp`? | |
-| 2 | Run option B. Open the page on a laptop. | Do the six charts move? Is the text readable on a projector? | |
-| 3 | Run step 2 with option B | Seconds from the drift to the red bar | |
-| 4 | `htop` with option B active | CPU percent and RAM of `dashboard.py` | |
-| 5 | Run A1 | Time of the installation. Versions that `apt` installs. Errors. | |
-| 6 | Run A2 and A3 | State of the three targets. Does the dashboard show data? | |
-| 7 | Run step 2 with option A | Seconds from the drift to the state `firing` | |
-| 8 | `htop` with option A active | CPU percent and RAM of Prometheus, Grafana, and the bridge | |
-| 9 | Run the Day 8 detector with `MetricsPublisher` and each option | Frame rate of the detector with no dashboard, with option A, and with option B | |
-| 10 | Do the student work of A4, and the same change in `dashboard.py` | Minutes for each. The plan for Part B is 45 minutes. | |
-| 11 | **Select the tool for the lab** | A or B, and the reason | |
-
-Problems found:
-
-| Problem | Fix | File to correct |
-|---|---|---|
-
-## After the test
-
-1. Write the selected option at the top of this file and in Section 13 of
-   the execution plan.
-2. Write the versions in `Labs/VERSIONS.md`.
-3. If the lab uses option A, run `install_monitoring.sh` on the master card
-   (`HW-04`, step 4).

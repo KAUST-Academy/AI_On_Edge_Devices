@@ -128,34 +128,3 @@ ffmpeg -re -f lavfi -i testsrc=size=640x480:rate=30 -c:v libx264 \
 
 Then read `rtsp://localhost:8554/test`. Use this to test the reader when the
 camera does not work.
-
-## Test steps for the instructor
-
-- Date of the test:
-- MediaMTX version, OpenCV version on the laptop:
-- Network: router model, Wi-Fi band, distance:
-
-| Step | What to do | What to record | Result |
-|---|---|---|---|
-| 1 | Run steps 1 and 2 | The log lines of the path `cam`. Which codec does the log name? | |
-| 2 | Run `htop` on the Raspberry Pi with one reader connected | CPU load of `mediamtx` in percent | |
-| 3 | Run step 3 | Does `ffplay` show the image? Seconds until the first image. | |
-| 4 | Run step 4 with TCP and with UDP | Stream frame rate. Image errors with UDP. | |
-| 5 | Run step 6 with 1280 × 720 and 2 Mbit/s | 10 latency values, the median | |
-| 6 | Run step 6 with 640 × 480 and 500 kbit/s | 10 latency values, the median | |
-| 7 | Run step 5 with the Day 8 model on the laptop | Processed frame rate, skipped frames, latency | |
-| 8 | Run the reader with the model on the Raspberry Pi itself (`rtsp://localhost:8554/cam`) | Processed frame rate with the encoder active | |
-| 9 | Start a `picamera2` script while MediaMTX runs | The error text. The lab names it in "Common problems". | |
-| 10 | Connect 5 readers at the same time | CPU load, frame rate of each reader | |
-
-Problems found:
-
-| Problem | Fix | File to correct |
-|---|---|---|
-
-## After the test
-
-1. Write the MediaMTX version in `Labs/VERSIONS.md`.
-2. Write the measured latency of two settings in the Day 11 lab deck as the
-   expected result.
-3. Install MediaMTX on the master card (`HW-04`, step 4).

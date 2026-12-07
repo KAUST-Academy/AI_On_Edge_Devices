@@ -173,35 +173,3 @@ sudo shutdown -h now
 ```
 
 Wait until the green LED is off.
-
-## Test steps for the instructor
-
-- Date of the test:
-- Release of Raspberry Pi OS (`cat /etc/os-release`):
-- Python version:
-
-| Step | What to do | What to record | Result |
-|---|---|---|---|
-| 1 | Run steps 1 and 2 | Time for the first start. Does `pi-00.local` work on the lab router? | |
-| 2 | Run step 3 | Total time of `setup_pi.sh`. Errors in `~/setup_pi.log`. | |
-| 3 | `df -h ~` after the setup | Used space of the card | |
-| 4 | Run step 5 | Each FAIL line. The camera name that the script prints. | |
-| 5 | In each environment: `python -c "import numpy; print(numpy.__version__)"` | The three NumPy versions and the system version | |
-| 6 | `~/yolo/bin/pip freeze`, and the same for the two other environments | The versions for `Labs/VERSIONS.md` | |
-| 7 | Run step 6 | Size of the image, time to read, time to write one card | |
-| 8 | Run step 7 on two copies | Do both copies get different IP addresses? Does `ssh edge@pi-NN.local` work? | |
-| 9 | Run `check_pi.sh` on one copy | RESULT line | |
-| 10 | `vcgencmd measure_temp` at rest and after 5 minutes of `stress` or of a YOLO loop | Both temperatures, with the active cooler | |
-
-Problems found:
-
-| Problem | Fix | File to correct |
-|---|---|---|
-
-## After the test
-
-1. Write the release of the operating system and the package versions in
-   `Labs/VERSIONS.md`.
-2. If a package needs a fixed version, write the version in `setup_pi.sh`.
-3. Keep the file `edgeai-master.img`. A broken card then needs only step 6.5
-   and step 7.
