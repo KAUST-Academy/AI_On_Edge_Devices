@@ -35,3 +35,5 @@ Each lab adds one row here.
 | Day 13 | A monitored inference application | Raspberry Pi 5 with the camera | `day13/` |
 | Day 14 | Capstone proposal and start of the build | XIAOML Kit, Raspberry Pi 5 | `day14/` |
 | Day 15 | Capstone build and demonstrations | XIAOML Kit, Raspberry Pi 5 | `day15/` |
+| Module MC-3 | Spectral features for motion data | none | `modules/MC-3/` |
+| Module MC-5 | Keyword spotting features and training in Python | none | `modules/MC-5/` |
