@@ -25,7 +25,8 @@ every capital placeholder.
 
 1. Write only measured numbers. Use a number from the source and name the
    source, or write "measure in the lab".
-2. The first cell of a notebook gives the credits of the source.
+2. The section `## Credits` of the lab README names the sources. Each reused
+   file has one row in `ATTRIBUTION.md`.
 3. Add each new package to `Labs/requirements.txt` and each tool version to
    `Labs/VERSIONS.md`.
 4. Add one row for the lab to the index in `Labs/README.md`.
