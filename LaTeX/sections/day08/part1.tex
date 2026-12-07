@@ -192,13 +192,132 @@
         \item The cell at the centre of an object predicts the box of the
               complete object. The box can be much larger than the cell.
         \item The head is a convolution. It uses the same weights for each
-              cell, as FOMO on Day 5.
+              cell.
       \end{itemize}
     \end{column}
   \end{columns}
   \vskip 0.3em
   \keypoint{A detector is a classifier for each cell of a map, plus four
     numbers for the box.}
+\end{frame}
+
+% ------------------------------------------------- FOMO, the smallest grid
+\begin{frame}{FOMO: the position, not the box}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize, x=0.3cm, y=0.3cm]
+        \foreach \i in {0,...,11} {
+          \foreach \j in {0,...,11} {
+            \draw[coolgray!50, fill=boxgray] (\i,\j) rectangle (\i+1,\j+1);
+          }
+        }
+        \foreach \i/\j in {2/8, 3/8, 2/7, 3/7} {
+          \fill[cardinalred!55] (\i,\j) rectangle (\i+1,\j+1);
+        }
+        \foreach \i/\j in {8/3, 8/2, 9/3} {
+          \fill[darkcyan!55] (\i,\j) rectangle (\i+1,\j+1);
+        }
+        \fill[cardinalred] (3,8) circle (2.2pt);
+        \fill[darkcyan!60!black] (8.8,2.8) circle (2.2pt);
+        \node[cardinalred] at (3,10.4) {box};
+        \node[darkcyan!60!black] at (9.5,1.2) {wheel};
+        \node[below] at (6,-0.2) {$12 \times 12$ cells for $96 \times 96$
+          pixels};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \begin{itemize}
+        \item FOMO: ``Faster Objects, More Objects'', a method of Edge
+              Impulse.
+        \item It divides the image into cells of $8 \times 8$ pixels.
+        \item For each cell, it gives a probability for each class and for
+              the background.
+        \item Neighbour cells of one class make one object. The output is
+              the centre of the object: its centroid.
+        \item It gives no box and no size.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vskip 0.4em
+  \keypoint{Day 5 showed why SSD and YOLO do not fit a microcontroller.
+    FOMO keeps only the grid: the class, the position, and the number of
+    objects, at the cost of a classifier.}
+  \source{Kit lab ``Object Detection'' of \emph{Machine Learning Systems}.}
+\end{frame}
+
+\begin{frame}{How FOMO works}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
+      b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
+                minimum width=1.9cm, minimum height=1.05cm, align=center},
+      lab/.style={font=\scriptsize, text=coolgray, align=center}]
+    \node[b] (a) at (0,0)    {Image};
+    \node[b, draw=darkcyan] (b) at (2.9,0)
+      {First blocks of\\MobileNetV2};
+    \node[b, draw=cardinalred] (c) at (5.8,0) {Classifier\\for each cell};
+    \node[b] (d) at (8.7,0)  {Centroids};
+    \foreach \a/\b in {a/b, b/c, c/d} { \draw[->] (\a) -- (\b); }
+    \node[lab] at (0,-0.95)   {$96 \times 96$};
+    \node[lab] at (2.9,-0.95) {map of $12 \times 12$\\with 96 channels};
+    \node[lab] at (5.8,-0.95) {$12 \times 12$ cells,\\one value for each
+      class};
+    \node[lab] at (8.7,-0.95) {class, x, y};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \begin{itemize}
+    \item A normal MobileNet makes the map smaller in five steps, down to
+          $3 \times 3$. FOMO stops after three steps: one cell for
+          $8 \times 8$ pixels.
+    \item The last layers are convolutions of $1 \times 1$. They classify
+          each cell with the same weights.
+    \item The cut model is small: the first blocks have about 17\,600
+          parameters for a width multiplier of 0.35.
+    \item Training: you draw boxes. The tool makes the label of each cell
+          from the centre of each box.
+  \end{itemize}
+  \source{Method: kit lab ``Object Detection''. Parameter count: a
+    calculation with the Keras model of MobileNetV2, cut at the map of
+    $12 \times 12$.}
+\end{frame}
+
+\begin{frame}{FOMO: the cost and the limits}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}L{0.50\textwidth}r@{}}
+        \toprule
+        \textbf{Number of the kit lab} & \textbf{Value} \\
+        \midrule
+        RAM, estimate of the Studio   & 250 KB \\
+        Flash, estimate of the Studio & 80 KB \\
+        Latency on the XIAO ESP32S3   & 143 ms \\
+        Frames each second            & about 7 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{The limits}
+        \begin{itemize}
+          \item No size of the object.
+          \item Two objects in neighbour cells become one object.
+          \item The objects must have a similar size, near the size of a
+                cell or some cells.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vskip 0.5em
+  \begin{itemize}
+    \item The metric is the F1 score, not the accuracy: almost all cells
+          are background, so a model that finds nothing has a high
+          accuracy.
+    \item The method shows a general idea: change the question until the
+          model fits.
+  \end{itemize}
+  \source{Kit lab ``Object Detection'' of \emph{Machine Learning Systems}. Its
+    author measured the latency.}
 \end{frame}
 
 % -------------------------------------------------------------- three maps

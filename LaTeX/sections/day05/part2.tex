@@ -76,75 +76,36 @@
     \emph{Machine Learning Systems}.}
 \end{frame}
 
-\begin{frame}{Three budgets, three properties of the model}
+\begin{frame}{Recap of Days 1 and 3: three budgets and the peak}
   \small
-  \renewcommand{\arraystretch}{1.3}
+  \renewcommand{\arraystretch}{1.25}
   \begingroup\centering
-  \begin{tabular}{@{}L{0.16\textwidth}L{0.26\textwidth}L{0.24\textwidth}L{0.22\textwidth}@{}}
+  \begin{tabular}{@{}L{0.16\textwidth}L{0.30\textwidth}L{0.42\textwidth}@{}}
     \toprule
-    \textbf{Budget} & \textbf{Property of the model} & \textbf{Depends on}
+    \textbf{Budget} & \textbf{Property of the model}
     & \textbf{XIAO ESP32S3} \\
     \midrule
-    Flash   & The number of parameters & The width of the layers
-            & About 3.3 MB for the program \\
-    RAM     & The peak activation memory & The image size and the width
-            & About 300 KB free, and 8 MB of PSRAM \\
-    Time    & The number of operations (MACs)
-            & The image size and the width & Your target for the frame
-              rate \\
+    Flash   & The number of parameters & About 3.3 MB for the program \\
+    RAM     & The peak activation memory & About 300 KB free, and 8 MB of
+                                           PSRAM \\
+    Time    & The number of operations (MACs) & Your target for the frame
+                                                rate \\
     \bottomrule
   \end{tabular}\par\endgroup
-  \vskip 0.6em
   \vskip 0.3em
   \begin{itemize}
-    \item Day 1 gave the three counts. A CNN has few parameters for its
-          size, because the filters are small. But each filter makes a
-          large feature map.
+    \item Day 1 gave the three counts. Day 3 gave the static memory plan:
+          the peak is the largest sum of the input and the output of one
+          layer.
+    \item A CNN has few parameters for its size, because the filters are
+          small. But each filter makes a large feature map.
+    \item In \code{int8}, one value is one byte: the peak in values is the
+          peak in bytes.
   \end{itemize}
   \keypoint{The motion model and the audio model of this course are far
     below the three budgets. For a vision model, the RAM fails first.}
   \source{Flash and RAM of the XIAO ESP32S3: the build output of the Day 1
     lab.}
-\end{frame}
-
-\begin{frame}{Recap: the peak activation memory}
-  \begin{columns}[c]
-    \begin{column}{0.46\textwidth}
-      \centering
-      \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
-          b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
-                    minimum width=1.5cm, minimum height=0.8cm,
-                    align=center}]
-        \node[b, draw=darkcyan, minimum width=1.25cm, minimum height=1.7cm]
-          (i) at (0,0) {input\\tensor};
-        \node[b, draw=cardinalred, minimum width=1.0cm] (l) at (1.65,0)
-          {layer};
-        \node[b, draw=darkcyan, minimum width=1.25cm, minimum height=1.2cm]
-          (o) at (3.3,0) {output\\tensor};
-        \draw[->] (i) -- (l); \draw[->] (l) -- (o);
-        \node[font=\scriptsize, text=coolgray] at (1.65,-1.25)
-          {the two tensors exist at the same time};
-      \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.52\textwidth}
-      \begin{itemize}
-        \item When a layer runs, its input and its output are in the RAM.
-        \item After the layer, the runtime can use the input buffer again.
-        \item The peak is the largest sum of an input and an output, for all
-              layers.
-        \item A skip connection keeps one more tensor.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \vskip 0.5em
-  \begin{itemize}
-    \item In \code{int8}, one value is one byte. So the peak in values is
-          the peak in bytes.
-    \item The arena also holds the data of the interpreter. For a vision
-          model, this part is small against the activations.
-  \end{itemize}
-  \keypoint{The size of the model file says nothing about the peak. You
-    must look at the feature maps.}
 \end{frame}
 
 \begin{frame}{Where the peak is: the first layers}
@@ -180,38 +141,7 @@
   \source{A calculation with the Keras model of MobileNetV2.}
 \end{frame}
 
-% ---------------------------------------------------------------- the model
-\begin{frame}{MobileNet: the depthwise separable convolution}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
-      b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
-                minimum width=2.3cm, minimum height=0.95cm, align=center},
-      lab/.style={font=\scriptsize, text=coolgray, align=center}]
-    \node[b] (s) at (0,0) {Convolution\\$3 \times 3$};
-    \node[lab] at (0,-0.85) {$9 \cdot C_{in} \cdot C_{out}$ weights};
-    \node at (2.1,0) {becomes};
-    \node[b, draw=cardinalred] (d) at (4.4,0) {Depthwise\\$3 \times 3$};
-    \node[b, draw=darkcyan] (p) at (7.6,0) {Pointwise\\$1 \times 1$};
-    \draw[->] (d) -- (p);
-    \node[lab] at (4.4,-0.85) {one filter for each\\channel: $9 \cdot C_{in}$};
-    \node[lab] at (7.6,-0.85) {mixes the channels:\\$C_{in} \cdot C_{out}$};
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.5em
-  \begin{itemize}
-    \item A normal convolution filters the space and mixes the channels in
-          one step.
-    \item MobileNet does the two jobs in two layers. Example with 48 input
-          channels and 48 output channels: 20\,736 weights become
-          $432 + 2304 = 2736$ weights.
-    \item The number of operations decreases by the same factor: about 8.
-    \item The feature maps do not become smaller. The layer saves flash and
-          time, but it saves no RAM.
-  \end{itemize}
-  \keypoint{MobileNet solves the flash budget and the time budget. The RAM
-    budget needs two more controls.}
-\end{frame}
-
-\begin{frame}{The block of MobileNetV2}
+\begin{frame}{Recap of Day 1, Part 2: MobileNet saves no RAM}
   \begingroup\centering
   \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
       b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
@@ -228,22 +158,21 @@
     \node[lab] at (2.7,-1.3) {48 channels};
     \node[lab] at (5.4,-1.3) {48 channels};
     \node[lab] at (8.1,-1.3) {8 channels};
-    \draw[->, coolgray, dashed] (i.north) -- ++(0,0.9) -| node[pos=0.25,
-      above, font=\scriptsize] {skip connection, when the sizes are equal}
-      (p.north);
   \end{tikzpicture}\par\endgroup
   \vskip 0.3em
   \begin{itemize}
-    \item The block has a narrow input and a narrow output. Inside, the
-          expand layer makes 6 times as many channels.
-    \item The depthwise layer works on the wide tensor. This is the place
-          of the peak.
-    \item The narrow tensors between the blocks keep the skip connection
-          small.
+    \item Day 1: the depthwise separable convolution and the inverted
+          residual block cut the weights and the MACs by about 8.
+    \item The feature maps do not become smaller. The expand layer makes 6
+          times as many channels, and the depthwise layer works on this
+          wide tensor: at layer 5 above, 48 channels of $48 \times 48$.
+    \item The block solves the flash and the time budgets. The peak stays.
   \end{itemize}
-  \source{The channel numbers are the numbers of the second block for a
-    width multiplier of 0.35. Block: Sandler et al., ``MobileNetV2: Inverted
-    Residuals and Linear Bottlenecks'', 2018.}
+  \keypoint{The RAM budget needs two more controls: the input resolution
+    and the width multiplier.}
+  \source{Channels of the second block, width multiplier 0.35. Block:
+    Sandler et al., ``MobileNetV2: Inverted Residuals and Linear
+    Bottlenecks'', 2018.}
 \end{frame}
 
 \begin{frame}{Control 1: the input resolution}
@@ -365,26 +294,17 @@
   \source{Chowdhery et al., ``Visual Wake Words Dataset'', 2019.}
 \end{frame}
 
-\begin{frame}{The PSRAM: more RAM, at a price}
-  \small
-  \renewcommand{\arraystretch}{1.3}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.22\textwidth}L{0.33\textwidth}L{0.35\textwidth}@{}}
-    \toprule
-    & \textbf{Internal RAM} & \textbf{PSRAM} \\
-    \midrule
-    Size      & 512 KB, about 300 KB free & 8 MB \\
-    Place     & In the chip & A second chip in the module \\
-    Access    & Direct & Through a serial bus: slower \\
-    Use it for & The arena of a small model & The image buffers, the arena
-                 of a large model \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \vskip 0.3em
+\begin{frame}{The PSRAM for the image buffers}
   \begin{itemize}
+    \item Day 2 compared the internal RAM (about 300 KB free) and the PSRAM
+          (8 MB, slower, through a serial bus).
     \item One image of $320 \times 240$ with 3 bytes for each pixel needs
-          230\,400 bytes. The camera needs the PSRAM for its frame buffer.
+          $320 \times 240 \times 3 = 230\,400$ bytes: 75 percent of the free
+          internal RAM. The camera driver needs one or two such frame
+          buffers, so it puts them in the PSRAM.
+    \item The model input of $96 \times 96 \times 3$ needs only 27\,648
+          bytes. The crop and the resize make the large frame small before
+          the model.
     \item A model with a peak above 300 KB runs only with the arena in the
           PSRAM. You measure the price in time in the lab.
   \end{itemize}

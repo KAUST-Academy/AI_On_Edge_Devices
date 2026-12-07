@@ -1,13 +1,14 @@
-% Part 3 of Day 5: Streaming inference and detection.
+% Part 3 of Day 5: Streaming inference and the cascade.
 %
-% Topics of the syllabus: sliding windows, smoothing, thresholds; cascade: an
-% always-on microcontroller wakes a larger device; why SSD and YOLO do not fit
-% on a microcontroller; the centroid method of FOMO. Exercise: design the
-% cascade for a voice-controlled camera.
+% Topics of the syllabus: sliding windows, smoothing, thresholds, and the
+% tuning of the post-processing; cascade: an always-on microcontroller wakes
+% a larger device; why SSD and YOLO do not fit on a microcontroller. FOMO is
+% on Day 8, Part 1. Exercise: design the cascade for a voice-controlled
+% camera.
 %
 % The probability curves and the power values of the cascade are examples.
 
-\theorypart{Streaming inference and detection}%
+\theorypart{Streaming inference and the cascade}%
   {design the cascade for a voice-controlled camera}
 
 % ------------------------------------------------------------------ streaming
@@ -252,6 +253,108 @@
     you take from a different project.}
 \end{frame}
 
+% ------------------------------------------------------- the lab sketch
+\begin{frame}{The post-processing of the lab sketch}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
+      b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
+                minimum width=2.1cm, minimum height=0.85cm, align=center}]
+    \node[b] (a) at (0,0)   {Probabilities\\of one window};
+    \node[b] (b) at (2.8,0) {\code{pp\_add}\\history of 8};
+    \node[b] (c) at (5.6,0) {\code{pp\_mean}\\mean of $N$};
+    \node[b, draw=cardinalred] (d) at (8.4,0) {\code{pp\_event}\\event or
+      none};
+    \foreach \x/\y in {a/b, b/c, c/d} { \draw[->] (\x) -- (\y); }
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begingroup\centering
+  \begin{tabular}{@{}llL{0.55\textwidth}@{}}
+    \toprule
+    \textbf{Setting} & \textbf{Start} & \textbf{What a larger value does} \\
+    \midrule
+    \code{STRIDE\_MS}      & 250  & Fewer inferences, more time for each
+                                    window, a longer delay \\
+    \code{SMOOTH\_WINDOWS} & 3    & Fewer false accepts, more false rejects,
+                                    a longer delay \\
+    \code{THRESHOLD}       & 0.60 & Fewer false accepts, more false
+                                    rejects \\
+    \code{SUPPRESSION\_MS} & 1000 & No double events, but a second word
+                                    soon after the first is lost \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.4em
+  \begin{itemize}
+    \item The sketch prints \code{stride\_ms} for each window. A value above
+          \code{STRIDE\_MS} breaks the time budget of the stream.
+  \end{itemize}
+  \keypoint{Four numbers in the sketch decide the behaviour of the device.
+    Change one of them in each round of the test.}
+\end{frame}
+
+\begin{frame}{Which score to smooth: keywords, unknown, and noise}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begingroup\centering
+  \begin{tabular}{@{}lrrrrl@{}}
+    \toprule
+    \textbf{Window} & \textbf{yes} & \textbf{no} & \textbf{unknown}
+    & \textbf{noise} & \textbf{Largest class} \\
+    \midrule
+    1 & 0.45 & 0.05 & 0.40 & 0.10 & yes \\
+    2 & 0.50 & 0.05 & 0.35 & 0.10 & yes \\
+    3 & 0.40 & 0.05 & 0.45 & 0.10 & unknown \\
+    \midrule
+    Mean of 3 & 0.45 & 0.05 & 0.40 & 0.10 & \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.5em
+  \begin{itemize}
+    \item The sketch keeps the mean of each class. Only the keyword classes
+          can give an event.
+    \item The largest class alone gives ``yes'' in two windows. The mean of
+          ``yes'' is 0.45: below the threshold of 0.60, so no event.
+    \item The classes unknown and noise take the probability of other words
+          and of other sounds. With no such classes, each sound must look
+          like ``yes'' or ``no''.
+  \end{itemize}
+  \keypoint{An event needs a keyword mean above the threshold, not only the
+    largest class.}
+  \source{Example values of this course.}
+\end{frame}
+
+\begin{frame}{Read a tuning table}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begingroup\centering
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    \textbf{Round} & $N$ & \textbf{Threshold} & \textbf{Suppression}
+    & \textbf{False accepts} & \textbf{Missed} & \textbf{Delay} \\
+    & & & & \textbf{in 30 s} & \textbf{of 20} & \\
+    \midrule
+    1 & 1 & 0.60 & 0 ms    & 4 & 0 & 0.3 s \\
+    2 & 3 & 0.60 & 1000 ms & 1 & 1 & 0.6 s \\
+    3 & 3 & 0.70 & 1000 ms & 0 & 2 & 0.7 s \\
+    4 & 4 & 0.70 & 1000 ms & 0 & 5 & 0.9 s \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.5em
+  \begin{itemize}
+    \item First meet the check: no false accept in 30 s. Rounds 3 and 4 do
+          this.
+    \item Then select the fewest missed words: round 3.
+    \item The delay grows by about one stride for each window of the mean:
+          $(N - 1) \times 0.25$ s, plus the time of the features and the
+          model.
+    \item Repeat the best round with a second speaker before you decide.
+  \end{itemize}
+  \keypoint{A tuning table turns the trade-off of Part 1 into a decision
+    with numbers.}
+  \source{Example values of this course.}
+\end{frame}
+
 \begin{frame}{The same idea for images}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
@@ -377,34 +480,6 @@
 \end{frame}
 
 % ------------------------------------------------------------------ detection
-\begin{frame}{From classification to detection}
-  \small
-  \renewcommand{\arraystretch}{1.3}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.20\textwidth}L{0.34\textwidth}L{0.36\textwidth}@{}}
-    \toprule
-    & \textbf{Classification} & \textbf{Object detection} \\
-    \midrule
-    Question & What is in the image? & What is where, and how many? \\
-    Output   & One probability for each class
-             & For each object: a class, a score, and a box with four
-               numbers \\
-    Number of outputs & Fixed: the number of classes
-             & Not fixed: it depends on the image \\
-    Typical models & MobileNet & SSD, YOLO \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \begin{itemize}
-    \item A detector looks at many positions and many sizes. For each of
-          them, it predicts a class and a box.
-    \item Then a step with no weights removes the boxes that show the same
-          object. Day 8 gives the details.
-  \end{itemize}
-  \keypoint{Detection is classification at many places of the image, plus
-    the geometry of the box. It costs much more than one classification.}
-\end{frame}
-
 \begin{frame}{Why SSD and YOLO do not fit}
   \small
   \renewcommand{\arraystretch}{1.3}
@@ -429,156 +504,11 @@
           $320 \times 320$ in \code{int8}, for the widths 0.35 and 1.0.
     \item The image size is the main problem. In a small image, a small
           object has too few pixels.
+    \item Day 8 teaches detection, and a detector that fits a
+          microcontroller: FOMO.
   \end{itemize}
   \source{Model sizes of the detectors: kit lab ``Object Detection'' of
     \emph{Machine Learning Systems}.}
-\end{frame}
-
-\begin{frame}{FOMO: the position, not the box}
-  \begin{columns}[c]
-    \begin{column}{0.40\textwidth}
-      \centering
-      \begin{tikzpicture}[font=\scriptsize, x=0.3cm, y=0.3cm]
-        \foreach \i in {0,...,11} {
-          \foreach \j in {0,...,11} {
-            \draw[coolgray!50, fill=boxgray] (\i,\j) rectangle (\i+1,\j+1);
-          }
-        }
-        \foreach \i/\j in {2/8, 3/8, 2/7, 3/7} {
-          \fill[cardinalred!55] (\i,\j) rectangle (\i+1,\j+1);
-        }
-        \foreach \i/\j in {8/3, 8/2, 9/3} {
-          \fill[darkcyan!55] (\i,\j) rectangle (\i+1,\j+1);
-        }
-        \fill[cardinalred] (3,8) circle (2.2pt);
-        \fill[darkcyan!60!black] (8.8,2.8) circle (2.2pt);
-        \node[cardinalred] at (3,10.4) {box};
-        \node[darkcyan!60!black] at (9.5,1.2) {wheel};
-        \node[below] at (6,-0.2) {$12 \times 12$ cells for $96 \times 96$
-          pixels};
-      \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.58\textwidth}
-      \begin{itemize}
-        \item FOMO: ``Faster Objects, More Objects'', a method of Edge
-              Impulse.
-        \item It divides the image into cells of $8 \times 8$ pixels.
-        \item For each cell, it gives a probability for each class and for
-              the background.
-        \item Neighbour cells of one class make one object. The output is
-              the centre of the object: its centroid.
-        \item It gives no box and no size.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \vskip 0.4em
-  \keypoint{Many products need only the class, the position, and the
-    number of objects. FOMO gives these three, at the cost of a
-    classifier.}
-  \source{Kit lab ``Object Detection'' of \emph{Machine Learning Systems}.}
-\end{frame}
-
-\begin{frame}{How FOMO works}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
-      b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
-                minimum width=1.9cm, minimum height=1.05cm, align=center},
-      lab/.style={font=\scriptsize, text=coolgray, align=center}]
-    \node[b] (a) at (0,0)    {Image};
-    \node[b, draw=darkcyan] (b) at (2.9,0)
-      {First blocks of\\MobileNetV2};
-    \node[b, draw=cardinalred] (c) at (5.8,0) {Classifier\\for each cell};
-    \node[b] (d) at (8.7,0)  {Centroids};
-    \foreach \a/\b in {a/b, b/c, c/d} { \draw[->] (\a) -- (\b); }
-    \node[lab] at (0,-0.95)   {$96 \times 96$};
-    \node[lab] at (2.9,-0.95) {map of $12 \times 12$\\with 96 channels};
-    \node[lab] at (5.8,-0.95) {$12 \times 12$ cells,\\one value for each
-      class};
-    \node[lab] at (8.7,-0.95) {class, x, y};
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.4em
-  \begin{itemize}
-    \item A normal MobileNet makes the map smaller in five steps, down to
-          $3 \times 3$. FOMO stops after three steps: one cell for
-          $8 \times 8$ pixels.
-    \item The last layers are convolutions of $1 \times 1$. They classify
-          each cell with the same weights.
-    \item The cut model is small: the first blocks have about 17\,600
-          parameters for a width multiplier of 0.35.
-    \item Training: you draw boxes. The tool makes the label of each cell
-          from the centre of each box.
-  \end{itemize}
-  \source{Method: kit lab ``Object Detection''. Parameter count: a
-    calculation with the Keras model of MobileNetV2, cut at the map of
-    $12 \times 12$.}
-\end{frame}
-
-\begin{frame}{FOMO: the cost and the limits}
-  \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
-      \small
-      \renewcommand{\arraystretch}{1.25}
-      \begin{tabular}{@{}L{0.50\textwidth}r@{}}
-        \toprule
-        \textbf{Number of the kit lab} & \textbf{Value} \\
-        \midrule
-        RAM, estimate of the Studio   & 250 KB \\
-        Flash, estimate of the Studio & 80 KB \\
-        Latency on the XIAO ESP32S3   & 143 ms \\
-        Frames each second            & about 7 \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{block}{The limits}
-        \begin{itemize}
-          \item No size of the object.
-          \item Two objects in neighbour cells become one object.
-          \item The objects must have a similar size, near the size of a
-                cell or some cells.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vskip 0.5em
-  \begin{itemize}
-    \item The metric is the F1 score, not the accuracy: almost all cells
-          are background, so a model that finds nothing has a high
-          accuracy.
-    \item The method shows a general idea: change the question until the
-          model fits.
-  \end{itemize}
-  \source{Kit lab ``Object Detection'' of \emph{Machine Learning Systems}. Its
-    author measured the latency.}
-\end{frame}
-
-\begin{frame}{Which model for which question}
-  \small
-  \renewcommand{\arraystretch}{1.3}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.30\textwidth}L{0.26\textwidth}L{0.34\textwidth}@{}}
-    \toprule
-    \textbf{The product must know} & \textbf{Model} & \textbf{Smallest
-      device} \\
-    \midrule
-    Is the object there?            & Image classifier
-        & Microcontroller \\
-    Where are the objects, and how many? & FOMO
-        & Microcontroller \\
-    The size of each object, or objects of very different sizes
-        & SSD, YOLO & Raspberry Pi (Day 8) \\
-    A description of the scene in words & Vision-language model
-        & Raspberry Pi with 8 GB (Day 10) \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \begin{itemize}
-    \item The table has the form of a cascade also: a classifier on a
-          microcontroller can wake a detector on a Raspberry Pi.
-    \item Week 3 connects the two boards of this course in this way.
-  \end{itemize}
-  \keypoint{Ask what the product must know. The answer selects the
-    smallest model, and the smallest model selects the device.}
 \end{frame}
 
 % -------------------------------------------------------------------- exercise
