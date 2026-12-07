@@ -9,15 +9,16 @@ its riskiest assumption.
 `report.md` with the budgets, the result of the review, the result of the
 first test, and the Decision Log.
 
-**Time.** 150 minutes of work, then 30 minutes for the check by the
-instructor.
+**Time.** 200 minutes of work, then 30 minutes for the check by the
+instructor. The lecture has two parts today, so the lab starts in the slot
+of the third part: Part D gets these 50 minutes.
 
 | Part | Content | Time |
 |---|---|---|
 | A | Teams: form the team and select a problem | 20 min |
 | B | Proposal: requirements, boards, model, data, metrics, budgets | 50 min |
 | C | Design review with the instructor | 40 min |
-| D | Build: the first test of the riskiest assumption | 40 min |
+| D | Build: the first test of the riskiest assumption, the next block | 90 min |
 
 `Docs/capstone.md` is the capstone brief: the five requirements, the
 rubric, the review questions, and four example projects. Read it before
@@ -74,7 +75,7 @@ Write each result in `report.md` when you get it.
 
 1. **Problem and requirements (15 min).** Fill the first two sections of
    `proposal.md`. Each requirement has a number and a test, as in Day 14,
-   Part 3 of the lecture.
+   Part 2 of the lecture.
 2. **Boards, model, and data (15 min).** Write the split of the work
    between the XIAO and the Raspberry Pi, the model and its optimization,
    and the data: source, size, labels, and the split by session.
@@ -114,7 +115,7 @@ The instructor reviews each team for about 8 minutes, with
 4. **Change the proposal.** Make the changes that the instructor asked for
    before Part D.
 
-### Part D: build (40 min)
+### Part D: build (90 min)
 
 1. **Plan the test (5 min).** Write the test of the riskiest assumption:
    which board, which lab folder, which data, which number decides.
@@ -122,7 +123,50 @@ The instructor reviews each team for about 8 minutes, with
    needs. Examples: record two sessions with the Day 2 logger and train the
    Day 3 model; run the Day 8 detector on the scene of your system; count
    the false starts of the Day 5 keyword model for 5 minutes.
-3. **Decide and plan (5 min).** Write the result with numbers, the
+3. **Build the next block (35 min).** Connect the first two blocks of your
+   system, for example the model and its MQTT message (Day 12). Write in
+   `report.md` what works and what does not.
+4. **Optional: protect the broker (15 min).** The Day 12 broker on the
+   Raspberry Pi accepts any client. Give each device a user and limit each
+   user to its own topics, as in Day 14, Part 1 of the lecture. Use the
+   name of your group in place of `g07`: the topics of the Day 12 sketch
+   start with `edgeai/<group>/`. If you skip this step, step 3 gets the 15
+   minutes.
+
+   ```bash
+   sudo mosquitto_passwd -c /etc/mosquitto/passwd g07   # asks for a password
+   sudo nano /etc/mosquitto/conf.d/lab.conf
+   ```
+
+   In `lab.conf`, change `allow_anonymous true` to `allow_anonymous false`.
+   Then add these two lines:
+
+   ```text
+   password_file /etc/mosquitto/passwd
+   acl_file /etc/mosquitto/acl
+   ```
+
+   Write one line in a new file `/etc/mosquitto/acl`:
+
+   ```text
+   pattern readwrite edgeai/%u/#
+   ```
+
+   Then restart the broker and test it. The first command must fail. The
+   second command must show the messages of `g07` only.
+
+   ```bash
+   sudo systemctl restart mosquitto
+   mosquitto_sub -h localhost -t '#' -v -C 1 -W 5
+   mosquitto_sub -h localhost -u g07 -P '<password>' -t '#' -v
+   ```
+
+   Each client then needs the user and the password. In the sketch:
+   `client.connect(kClientId, "g07", "<password>", kTopicStatus, 1, true,
+   "offline")`. In Python, before `connect`:
+   `client.username_pw_set("g07", "<password>")`. Do not put the password
+   in a file that you share: use `arduino_secrets.h` (Day 12).
+5. **Decide and plan (5 min).** Write the result with numbers, the
    decision, and the plan for Day 15 with a time for each step.
 
 ## Check criterion
@@ -150,7 +194,7 @@ what did you give up?
 ## Expected values
 
 `budget.py` gives these values for the examples of Part B, step 3. They are
-the values of Day 14, Part 3 of the lecture.
+the values of Day 14, Part 2 of the lecture.
 
 | Command | Main result |
 |---|---|
@@ -183,5 +227,5 @@ This lab adapts material from these sources:
   the Decision Log and its rubric, through `Docs/capstone.md`.
 - "XIAO: Big Power, Small Board" by Lei Feng and Marcelo Rovai
   (github.com/Mjrovai/XIAO_Big_Power_Small_Board-ebook, GPL-3.0),
-  chapter 2.1: the prototype design process, through Day 14, Part 3 of the
+  chapter 2.1: the prototype design process, through Day 14, Part 2 of the
   lecture.

@@ -17,7 +17,7 @@ it on Day 15. The capstone is 40 percent of the course grade.
 | Day 14, lab Part A | Form the team. Select a problem. | 20 min |
 | Day 14, lab Part B | Write the proposal (Section 4). | 50 min |
 | Day 14, lab Part C | Design review with the instructor (Section 5). | 40 min |
-| Day 14, lab Part D | Start the build: the riskiest part first. | 40 min |
+| Day 14, lab Part D | Start the build: the riskiest part first. | 90 min |
 | Day 15, lecture Parts 2 and 3 | Build. The instructor visits each team. | 100 min |
 | Day 15, lab Part A | Complete the build and the measurements. | 80 min |
 | Day 15, lab Part B | Demonstration: 10 minutes for each team. | 70 min |
@@ -149,7 +149,7 @@ example meets the five requirements and reuses the labs.
 
 A XIAO on a machine detects abnormal vibration and sounds a local alarm. A
 Raspberry Pi with a camera warns when a person is near a machine with an
-alarm. Day 14, Part 3 of the lecture uses this example.
+alarm. Day 14, Part 2 of the lecture uses this example.
 
 | Item | Plan |
 |---|---|

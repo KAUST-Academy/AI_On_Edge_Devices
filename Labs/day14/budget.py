@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Budget calculator for the capstone proposal (Day 14 lab, Part B).
 
-It calculates the five budgets of Day 14, Part 3 of the lecture. It needs
+It calculates the five budgets of Day 14, Part 2 of the lecture. It needs
 no board and only the Python standard library.
 
     python3 budget.py fit --flash-kb 3264 --ram-kb 298.68 --program-kb 300 \

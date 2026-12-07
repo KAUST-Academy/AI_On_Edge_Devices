@@ -11,7 +11,7 @@
   \end{itemize}
   \vskip 0.4em
   \begin{block}{From the lecture to the lab}
-    Part 3 of the lecture gave a design method in seven steps, the
+    Part 2 of the lecture gave a design method in seven steps, the
     budgets for latency, power, and cost, and the questions of a design
     review. Today your team applies them to its own system.
     \code{Docs/capstone.md} is the capstone brief.
@@ -21,28 +21,29 @@
     Day 14 can still change.}
 \end{frame}
 
-\begin{frame}{Plan of the three hours}
+\begin{frame}{Plan of the lab}
   \begingroup\centering
-  \begin{tikzpicture}[font=\footnotesize, x=0.05cm, y=1cm]
-    % x unit: 1 = one minute. The bar is 180 minutes long.
+  \begin{tikzpicture}[font=\footnotesize, x=0.042cm, y=1cm]
+    % x unit: 1 = one minute. The bar is 230 minutes long: the lab starts in
+    % the slot of the third lecture part.
     \fill[darkcyan!55]    (0,0)   rectangle (20,0.8);
     \fill[treegreen!60]   (20,0)  rectangle (70,0.8);
     \fill[darkorange!55]  (70,0)  rectangle (110,0.8);
-    \fill[cardinalred!35] (110,0) rectangle (150,0.8);
-    \fill[coolgray!45]    (150,0) rectangle (180,0.8);
+    \fill[cardinalred!35] (110,0) rectangle (200,0.8);
+    \fill[coolgray!45]    (200,0) rectangle (230,0.8);
     \draw[white, line width=1pt] (20,0) -- (20,0.8) (70,0) -- (70,0.8)
-      (110,0) -- (110,0.8) (150,0) -- (150,0.8);
+      (110,0) -- (110,0.8) (200,0) -- (200,0.8);
     \node at (10,0.4)    {\textbf{A}};
     \node at (45,0.4)    {\textbf{B}: 50 min};
     \node at (90,0.4)    {\textbf{C}: 40 min};
-    \node at (130,0.4)   {\textbf{D}: 40 min};
-    \node at (165,0.4)   {check};
-    \foreach \t in {0,20,70,110,150} {
+    \node at (155,0.4)   {\textbf{D}: 90 min};
+    \node at (215,0.4)   {check};
+    \foreach \t in {0,20,70,110,200} {
       \draw[coolgray] (\t,0) -- (\t,-0.12);
       \node[below, text=coolgray] at (\t,-0.1) {\t};
     }
-    \draw[coolgray] (180,0) -- (180,-0.12);
-    \node[below, text=coolgray] at (180,-0.1) {180 min};
+    \draw[coolgray] (230,0) -- (230,-0.12);
+    \node[below, text=coolgray] at (230,-0.1) {230 min};
   \end{tikzpicture}\par\endgroup
   \vskip 0.5em
   \begingroup\centering\small
@@ -55,11 +56,12 @@
     B & Proposal: requirements, boards, model, data, metrics, budgets &
       50 min \\
     C & Design review with the instructor & 40 min \\
-    D & Build: the first test of the riskiest assumption & 40 min \\
+    D & Build: the first test, the next block & 90 min \\
     \midrule
     \multicolumn{2}{@{}l}{Check by the instructor} & 30 min \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.3em
-  Write each result in \code{report.md} when you get it.
+  The lecture has two parts today. The lab starts in the slot of the third
+  part, so Part D has 90 minutes.
 \end{frame}
