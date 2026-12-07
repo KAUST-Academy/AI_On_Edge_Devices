@@ -1,519 +1,669 @@
-% Part 2 of Day 14: Security, privacy, and reliability.
+% Part 2 of Day 14: Design method.
 %
-% Topics of the syllabus: attack surface, model theft, physical access; keys
-% and encrypted transport; data minimization; watchdogs and reduced operation
-% after a failure. Exercise: list the threats for the Day 12 system and
-% select two mitigations.
+% Topics of the syllabus: from requirements to paradigm, hardware, model, and
+% pipeline; power and cost budgets; design review exercise; capstone briefing.
+% Exercise: review a given system design and find three weak points.
 %
 % The numbers of this part have three origins. Each frame says so in its
 % source line.
-% 1. An experiment of this course. Three Mosquitto 2.0.11
-%    brokers (open; passwords and an access rule; TLS), a model file of the
-%    Day 7 lab with AES-GCM and Ed25519 (package cryptography), and a
-%    watchdog of user systemd. All on one x86 machine.
-% 2. The ESP32-S3 data sheet version 2.2 (security features, watchdogs),
-%    and the Day 6 distillation result (a copy from outputs only).
-% 3. The textbook, Volume II (a preview), chapter "Security & Privacy":
-%    the attack surface, model theft, physical access, the Mirai botnet.
+% 1. Results of earlier days of this course (Days 2 to 14).
+% 2. Published values: the ESP32-S3 data sheet 2.2 and the Seeed board values
+%    (through Day 9), the Raspberry Pi 5 power of the book "Edge AI
+%    Engineering", the board prices of the kit pages of the textbook, and the
+%    price of the camera on raspberrypi.com (read on 2026-10-03).
+% 3. Example values of this course, with the budget of each design.
+% The design method follows the prototype design process of "XIAO: Big Power,
+% Small Board", chapter 2.1. The capstone requirements and the rubric are the
+% text of Section 7 of the syllabus.
 
-\theorypart{Security, privacy, and reliability}%
-  {list the threats for the Day 12 system and select two mitigations}
+\theorypart{Design method}%
+  {review a given system design and find three weak points}
 
 % ------------------------------------------------------------------ why
-\begin{frame}{Why an edge device needs security}
+\begin{frame}{Design before you build}
   \small
   \begin{itemize}
-    \item A device stands in a public place for years. A person can touch
-          it, open it, or take it away.
-    \item It has a network link, a model, keys, and data of the people near
-          it. Each one is worth something to an attacker.
-    \item Many identical devices share one weakness. One method attacks all
-          of them.
-    \item Example: in 2016 the Mirai botnet took control of more than
-          600\,000 cameras, recorders, and routers with factory-default
-          passwords, and used them for an attack of 1.2 Tbit/s.
+    \item On Days 1 to 13 each lab gave you the task, the boards, and the
+          model. In a project you select them.
+    \item A change on paper costs minutes. The same change after the build
+          costs days. After the installation of 100 devices, it needs an
+          update of each device (Part 1).
+    \item Most failures of a deployed system come from a requirement that
+          nobody wrote down: the battery life, the light at night, the
+          network of the site.
+    \item A design gives the team one plan with numbers. A review finds the
+          weak points before the build.
   \end{itemize}
   \vskip 0.4em
-  \begin{block}{Three goals}
-    \textbf{Confidentiality}: only the right people read the data and the
-    model. \textbf{Integrity}: nobody changes the data, the model, or the
-    commands. \textbf{Availability}: the device works when it is needed.
+  \begin{block}{This part}
+    A method in seven steps, applied to one example. Then the budgets for
+    power and cost, the design review, and the capstone project of Days 14
+    and 15.
   \end{block}
-  \source{\emph{Machine Learning Systems}, Volume II, chapter ``Security
-    \& Privacy'' (Mirai).}
 \end{frame}
 
-% ------------------------------------------------------------------ surface
-\begin{frame}{The attack surface of the Day 12 system}
+% ------------------------------------------------------------------ method
+\begin{frame}{The design method}
   \begingroup\centering
   \begin{tikzpicture}[font=\scriptsize, >=stealth,
       st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
-                 align=center, text width=1.45cm, minimum height=0.85cm},
-      atk/.style={circle, draw=cardinalred, fill=cardinalred!15, inner sep=1pt,
-                 font=\scriptsize\bfseries, text=cardinalred}]
-    \node[st] (s) at (0,0) {Microphone, camera};
-    \node[st, fill=cardinalred!12] (x) at (2.2,0) {XIAO\\ model, keys};
-    \node[st] (b) at (4.6,0) {Broker on the Raspberry Pi};
-    \node[st] (d) at (7.0,0) {Decision, forwarder};
-    \node[st, fill=darkcyan!15] (c) at (9.2,0) {Cloud};
-    \draw[->] (s) -- (x); \draw[<->] (x) -- node[above] {Wi-Fi} (b);
-    \draw[<->] (b) -- (d); \draw[->] (d) -- node[above] {link} (c);
-    \node[atk] at (0,0.8) {1}; \node[atk] at (2.2,0.8) {2};
-    \node[atk] at (3.4,-0.55) {3}; \node[atk] at (4.6,0.8) {4};
-    \node[atk] at (7.0,0.8) {5}; \node[atk] at (8.1,-0.55) {6};
-    \node[atk] at (2.2,-0.8) {7};
+                 align=center, text width=2.0cm, minimum height=0.95cm}]
+    \node[st, draw=cardinalred] (p) at (0,1.5) {1. Problem and user};
+    \node[st, draw=cardinalred] (r) at (2.7,1.5) {2. Requirements with
+      numbers};
+    \node[st] (a) at (5.4,1.5) {3. Paradigm and split};
+    \node[st] (h) at (8.1,1.5) {4. Hardware};
+    \node[st] (m) at (8.1,0) {5. Model and data};
+    \node[st] (l) at (5.4,0) {6. Pipeline and budgets};
+    \node[st, draw=darkcyan, fill=darkcyan!15] (v) at (2.7,0) {7. Review,
+      then build};
+    \draw[->] (p) -- (r); \draw[->] (r) -- (a); \draw[->] (a) -- (h);
+    \draw[->] (h) -- (m); \draw[->] (m) -- (l); \draw[->] (l) -- (v);
+    \draw[->, cardinalred] (v.north) -- node[left] {a budget fails}
+      (r.south);
   \end{tikzpicture}\par\endgroup
-  \vskip 0.4em
-  \footnotesize
-  \renewcommand{\arraystretch}{1.1}
-  \begingroup\centering
-  \begin{tabular}{@{}rL{0.38\textwidth}rL{0.44\textwidth}@{}}
-    1 & A false input: a sound, a photo, a light & 5 & The SD card: the
-      queue, the logs, the model files \\
-    2 & The flash: the program, the model, the Wi-Fi password & 6 & The
-      link to the cloud \\
-    3 & The radio: read or send messages & 7 & The USB and debug port, the
-      update channel \\
-    4 & The broker: any client can connect & & \\
-  \end{tabular}\par\endgroup
-  \vskip 0.3em
-  \small
-  The attack surface is each point where an attacker can read, change, or
-  stop something. Each point needs its own defense.
-\end{frame}
-
-% ------------------------------------------------------------------ threats
-\begin{frame}{Threats of an edge AI system}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.15}
-  \setlength{\tabcolsep}{4pt}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.22\textwidth}L{0.36\textwidth}L{0.34\textwidth}@{}}
-    \toprule
-    \textbf{Threat} & \textbf{Example} & \textbf{It harms} \\
-    \midrule
-    Eavesdropping & Read the MQTT messages on the Wi-Fi & Privacy \\
-    False commands & Publish \code{led=1} to a device & Integrity, safety
-      \\
-    Model theft & Copy the model file from the SD card & The value of the
-      model \\
-    Model extraction & Query the model and train a copy & The value of the
-      model \\
-    False input & A sound or a photo that fools the model & The decisions
-      \\
-    Poisoned data & False samples for the next training & The next model \\
-    Physical access & Read the flash, use the debug port & All of the above
-      \\
-    Denial of service & Flood the broker, jam the Wi-Fi & Availability \\
-    \bottomrule
-  \end{tabular}\par\endgroup
   \vskip 0.5em
   \small
-  Select the defenses by risk: how likely is the threat, and how bad is the
-  result for this system?
-  \source{After \emph{Machine Learning Systems}, Volume II, chapter
-    ``Security \& Privacy''.}
+  \begin{itemize}
+    \item Each step uses the result of the step before it. The requirements
+          select the paradigm, the paradigm limits the hardware, and the
+          hardware limits the model.
+    \item When a budget fails, go back: change the requirement, the
+          hardware, or the model. Do not hope that the build solves it.
+    \item The steps follow the prototype process of the companion book: the
+          problem, the needs, the hardware, the software, the test.
+  \end{itemize}
 \end{frame}
 
-% ------------------------------------------------------------------ open broker
-\begin{frame}{Measured: the open broker of the lab}
+% ------------------------------------------------------------------ problem
+\begin{frame}{Step 1: the problem and the user}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Four questions}
+        \begin{itemize}
+          \item \textbf{For whom?} The user and the people near the device.
+          \item \textbf{Where?} The place, the power, the network, the light,
+                the temperature.
+          \item \textbf{What?} The function that solves the problem.
+          \item \textbf{Which benefit?} What is better than today?
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Example of this part}
+        A workshop has 20 machines. A bearing that fails makes the machine
+        vibrate. Today a technician hears it, often too late. The owner
+        wants an alarm at the machine and a dashboard for the technician.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vskip 0.5em
+  \begin{itemize}
+    \item Write the problem, not a solution: ``detect a failing bearing'',
+          not ``run YOLO on a camera''.
+    \item Start with a minimum viable product: the smallest system that
+          shows that the idea works.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ requirements
+\begin{frame}{Step 2: requirements with numbers}
   \footnotesize
   \renewcommand{\arraystretch}{1.15}
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}L{0.44\textwidth}ccc@{}}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.17\textwidth}L{0.40\textwidth}L{0.33\textwidth}@{}}
     \toprule
-    \textbf{Test} & \textbf{Open} & \textbf{Passwords, rule} &
-      \textbf{TLS too} \\
+    \textbf{Vague} & \textbf{With a number} & \textbf{Test} \\
     \midrule
-    Messages of g07 that a stranger reads & 1 & 0 & 0 \\
-    False \code{led=1} that the g07 device gets & 1 & 0 & 0 \\
-    Client with no password & accepted & refused & refused \\
-    Client with a wrong password & accepted & refused & refused \\
-    TLS client that does not know the CA & & & refused \\
+    Fast & Alarm within 3 s of the start of the vibration, in 95 percent of
+      the events & Timed events in the lab \\
+    Accurate & Recall of 0.95 for ``abnormal'' on recordings of the site
+      & Test set of the site \\
+    Small & Model and program fit 3 MB of flash and 300 KB of RAM & Build
+      output, arena size \\
+    Long battery & 30 days on one battery & Power budget, then a meter \\
+    Private & No image leaves the device & Read the MQTT topics \\
+    Robust & Local alarm with no network for 24 h & Cut the link \\
+    Cheap & Hardware below a fixed price for each site & Cost budget \\
     \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  A requirement with no number cannot fail a test, so nobody can check it.
+  Each requirement needs a test that you can run before the demonstration.
+\end{frame}
+
+% ------------------------------------------------------------------ example reqs
+\begin{frame}{Example: a machine monitor}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lL{0.80\textwidth}@{}}
+    R1 & Classify the vibration of each machine as normal or abnormal. \\
+    R2 & Alarm at the machine within 3 s of the start of abnormal
+      vibration. \\
+    R3 & Alarm with no network; the dashboard can wait. \\
+    R4 & Warn when a person is in the zone of a machine with an alarm. \\
+    R5 & Dashboard for the technician: state of each machine, each 10 s. \\
+    R6 & Sensor on a moving part: no cable, if possible. \\
+    R7 & No video leaves the workshop. \\
+    R8 & Model updates for all machines from one place (Part 1). \\
   \end{tabular}
+  \vskip 0.6em
+  \begin{itemize}
+    \item R2, R3, and R7 decide where the computation runs.
+    \item R6 is a wish that has a cost: the next frames calculate it.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ paradigm
+\begin{frame}{Step 3: paradigm and split of the work}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=2.2cm, minimum height=0.85cm}]
+    \node[st, fill=cardinalred!12] (x) at (0,0) {XIAO on the machine:
+      IMU, model, alarm};
+    \node[st, fill=treegreen!15] (p) at (3.6,0) {Raspberry Pi:\\ camera, broker,\\ logic};
+    \node[st, fill=boxgray] (d) at (7.2,0) {Dashboard of the technician};
+    \draw[->] (x) -- node[above] {MQTT} node[below] {events} (p);
+    \draw[->] (p) -- node[above] {summary} node[below] {each 10 s} (d);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  Apply the filters of Day 1 to each requirement:
+  \begin{itemize}
+    \item R2 and R3: the alarm cannot wait for a network. The decision runs
+          on the XIAO at the machine (TinyML).
+    \item R4 and R7: a camera model needs more than a microcontroller, and
+          the video must stay local. A Raspberry Pi in the workshop runs it
+          (edge ML).
+    \item R5 and R8: a broker, a log, and the updates need a computer that
+          is always on. The Raspberry Pi again.
+    \item No requirement needs the cloud. A cloud copy of the summary is an
+          option.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ hardware
+\begin{frame}{Step 4: hardware}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.20\textwidth}L{0.33\textwidth}L{0.37\textwidth}@{}}
+    \toprule
+    & \textbf{XIAOML Kit} & \textbf{Raspberry Pi 5 (8 GB)} \\
+    \midrule
+    Memory & 512 KB RAM, 8 MB PSRAM, 8 MB flash & 8 GB RAM, microSD
+      card \\
+    Sensors & IMU, microphone, camera & Camera on a cable, USB \\
+    Power & Chip 217 mW at work; Sense board 19 mW in light sleep & 5 to
+      7 W at a moderate load \\
+    Runs well & Small models in \code{int8} (Days 3 to 5) & Detection,
+      language models, Python (Days 7 to 13) \\
+    Price & about \$40 & about \$80 \\
+    \bottomrule
+  \end{tabular}\par\endgroup
   \vskip 0.6em
   \small
   \begin{itemize}
-    \item The lab broker of Day 12 accepts any client. A stranger in the
-          Wi-Fi subscribes to \code{\#}, reads all messages, and switches
-          the LED of another group.
-    \item In the second and third broker the stranger is the user g08: a
-          valid user of a different group.
-    \item The lab network is closed, so the lab accepts this risk. A product
-          cannot.
+    \item Criteria: can it do the task, the power, the size, the cost, the
+          life, the tools that the team knows.
+    \item Select the smallest board that meets the requirements with a
+          margin. A larger board costs power and money at each site.
   \end{itemize}
-  \source{Experiment of this part: three Mosquitto 2.0.11 brokers on one
-    computer.}
+  \source{Day 1 (memory); Day 9 (power: ESP32-S3 data sheet 2.2, Seeed,
+    \emph{Edge AI Engineering}); prices: textbook kit pages (2025).}
 \end{frame}
 
-% ------------------------------------------------------------------ acl
-\begin{frame}[fragile]{Passwords and access rules in Mosquitto}
-\begin{lstlisting}[style=shell]
-mosquitto_passwd -c /etc/mosquitto/passwd g07   # asks for the password of g07
-\end{lstlisting}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
-# /etc/mosquitto/conf.d/lab.conf
-listener 1883
-allow_anonymous false
-password_file /etc/mosquitto/passwd
-acl_file /etc/mosquitto/acl
-
-# /etc/mosquitto/acl: each user only in the tree of its own group
-pattern readwrite edgeai/%u/#
-\end{lstlisting}
+% ------------------------------------------------------------------ model
+\begin{frame}{Step 5: a model that fits the budget}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.14\textwidth}L{0.32\textwidth}L{0.34\textwidth}L{0.08\textwidth}@{}}
+    \toprule
+    \textbf{Task} & \textbf{Model} & \textbf{Value} & \textbf{Board} \\
+    \midrule
+    Motion & Features, dense 63, 20, 10, 4 (1534 parameters) & \code{int8}
+      file 4960 bytes, arena 1028 bytes & XIAO \\
+    Keyword & 2 \code{Conv1D}, 1 dense (1556 parameters) & 49 x 13
+      features each 0.5~s & XIAO \\
+    Image & MobileNetV2 0.35, 96 pixels, \code{int8} & Peak 138\,240 bytes
+      of RAM & XIAO \\
+    Detection & YOLO11n, 320 pixels, NCNN & About 80 ms for each image &
+      Pi 5 \\
+    Language & \code{llama3.2:1b}, \code{Q8\_0} & 1.32 GB, 8.99 tokens/s &
+      Pi 5 \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
   \small
   \begin{itemize}
-    \item \code{\%u} is the user name. The user g07 reads and writes only
-          below \code{edgeai/g07/}.
-    \item A message to a topic that the rule denies is dropped with no
-          error, and a subscription to \code{\#} gets nothing of the other
-          groups.
-    \item Better: one user for each device, so that a stolen device can be
-          removed alone.
+    \item Start from a model of the course with known numbers. Check the
+          three budgets of Day 1: flash, RAM, and operations.
+    \item Plan the data: who records it, where, how many sessions, how you
+          label it (Day 2). For R1, record each machine normal and with a
+          known fault.
   \end{itemize}
-  \source{The settings of the experiment of this part; the file names are
-    those of a Raspberry Pi.}
+  \source{Days 3, 4, 5, 8, 10 of this course (arena: 32-bit host
+    build).\\ Pi 5 times: \emph{Edge AI Engineering}, textbook kit lab.}
 \end{frame}
 
-% ------------------------------------------------------------------ tls
-\begin{frame}{Encrypted transport: TLS}
-  \begin{columns}[T]
+% ------------------------------------------------------------------ pipeline
+\begin{frame}{Step 6: the pipeline of the example}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=1.45cm, minimum height=0.8cm}]
+    \node[st] (i) at (0,1.3) {IMU 50 Hz};
+    \node[st] (w) at (2.0,1.3) {Window 2 s, stride 0.2 s};
+    \node[st] (f) at (4.0,1.3) {Features, model};
+    \node[st, fill=cardinalred!12] (d) at (6.0,1.3) {3 windows: alarm};
+    \node[st] (q) at (8.0,1.3) {MQTT event};
+    \node[st] (c) at (0,0) {Camera};
+    \node[st] (y) at (2.0,0) {Detector: person};
+    \node[st] (z) at (4.0,0) {Zone test};
+    \node[st, fill=treegreen!15] (l) at (6.0,0) {Logic, log, summary};
+    \node[st] (b) at (8.0,0) {Broker, dashboard};
+    \draw[->] (i) -- (w); \draw[->] (w) -- (f); \draw[->] (f) -- (d);
+    \draw[->] (d) -- (q); \draw[->] (q) -- (b);
+    \draw[->] (c) -- (y); \draw[->] (y) -- (z); \draw[->] (z) -- (l);
+    \draw[<->] (l) -- (b);
+    \node[font=\scriptsize\bfseries, text=cardinalred, anchor=east] at
+      (-0.85,1.3) {XIAO};
+    \node[font=\scriptsize\bfseries, text=treegreen, anchor=east] at
+      (-0.85,0) {Pi};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item Each box is one step that you can test alone, with a recorded
+          input (Day 12: test the decision layer).
+    \item The alarm path is on the XIAO only. The Pi adds the person test,
+          the log, and the dashboard.
+    \item Write the message format and the topics before the build:
+          \code{edgeai/gNN/<device>/<channel>} (Day 12).
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ latency
+\begin{frame}{Latency budget of the alarm path}
+  \begin{columns}[c]
     \begin{column}{0.56\textwidth}
       \footnotesize
       \renewcommand{\arraystretch}{1.15}
-      \setlength{\tabcolsep}{3pt}
-      \begin{tabular}{@{}lrr@{}}
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}L{4.4cm}r@{}}
         \toprule
-        & \textbf{Plain} & \textbf{TLS} \\
+        \textbf{Stage} & \textbf{Budget} \\
         \midrule
-        Connect, median & 2.4 ms & 51.9 ms \\
-        Bytes to connect & 36 & 3368 \\
-        Bytes of 100 messages & 10\,400 & 12\,600 \\
-        One message & 104 bytes & 126 bytes \\
+        Fill the window & 2.0 s \\
+        Features and model & 0.1 s \\
+        Two more windows (stride 0.2 s) & 0.4 s \\
+        Event to the Pi (MQTT) & 0.1 s \\
+        \midrule
+        Total & 2.6 s \\
+        Requirement R2 & 3.0 s \\
+        Margin & 0.4 s \\
         \bottomrule
       \end{tabular}
     \end{column}
     \begin{column}{0.40\textwidth}
       \small
-      An IMU message of 81 bytes of JSON, QoS 0, with a password. A counting
-      proxy measured the bytes.
+      \begin{itemize}
+        \item The window takes most of the budget, not the model.
+        \item A shorter window is faster, but it can lose accuracy: test
+              both on the data.
+        \item The alarm on the XIAO comes before the MQTT step. The
+              dashboard is not in the path.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vskip 0.5em
+  \small
+  Give each stage a budget, then measure each stage in the lab (Day 9) and
+  compare.
+  \source{Budget values of this example. Window and stride: Day 2. The lab
+    measures the real values.}
+\end{frame}
+
+% ------------------------------------------------------------------ battery
+\begin{frame}{Power budget: the XIAO on a battery}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{0.46\textwidth}rr@{}}
+    \toprule
+    \textbf{Design (battery 1000 mAh, 3.7 V: 3700 mWh)} & \textbf{Mean
+      power} & \textbf{Life} \\
+    \midrule
+    Wi-Fi always connected (Sense board in modem sleep) & at least 167.2 mW
+      & at most 22 h \\
+    Model 50 ms for each 2 s window, light sleep between, Wi-Fi 3 s each
+      hour & 24.2 mW & 6.4 days \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item Mean power: $P = d \cdot P_\text{work} + (1 - d) \cdot
+          P_\text{rest}$ with the duty cycle $d = 50 / 2000 = 2.5$ percent
+          (Day 9).
+    \item In the second design, the light sleep of the Sense board (19 mW)
+          is 77 percent of the energy. The model is not the problem.
+    \item 30 days need 17.4 Wh: a battery of about 4700 mAh. Or change R6:
+          a cable from a USB supply at the machine.
+  \end{itemize}
+  \source{Day 9 values (ESP32-S3 data sheet 2.2; Seeed board values).}
+\end{frame}
+
+% ------------------------------------------------------------------ mains
+\begin{frame}{Power budget: the Raspberry Pi on mains power}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{0.42\textwidth}rr@{}}
+    \toprule
+    & \textbf{5 W} & \textbf{7 W} \\
+    \midrule
+    Energy each day & 120 Wh & 168 Wh \\
+    Energy each year & 43.8 kWh & 61.3 kWh \\
+    100 sites, each year & 4380 kWh & 6132 kWh \\
+    Cost at 0.10 USD for each kWh & 438 USD & 613 USD \\
+    Power bank of 10\,000 mAh at 3.7 V (37 Wh) & 7.4 h & 5.3 h \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item A Raspberry Pi 5 at work needs a power supply at the site. A
+          battery gives hours, not days.
+    \item The power supply must give the peak: the course uses a 27 W
+          supply. A weak supply gives the undervoltage flag of Day 9.
+    \item Heat: the board throttles above 80 $^\circ$C. A closed box at a
+          warm machine needs the active cooler and air flow.
+  \end{itemize}
+  \source{5 to 7 W at a moderate load: \emph{Edge AI Engineering}, chapter
+    ``Setup''.}
+\end{frame}
+
+% ------------------------------------------------------------------ cost hw
+\begin{frame}{Cost budget: the hardware}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{0.55\textwidth}r@{}}
+    \toprule
+    \textbf{One site: one machine, its own Pi} & \textbf{USD} \\
+    \midrule
+    XIAOML Kit & 40 \\
+    Raspberry Pi 5, 8 GB & 80 \\
+    Camera Module 3 & 25 \\
+    Other parts: power supplies, cooler, card, case, cables & 40 \\
+    \midrule
+    One site & 185 \\
+    100 sites and 15 percent of spares: 115 sets & 21\,275 \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item The Pi is 43 percent of one site. The workshop: 20 kits and one
+          Pi with one camera cost 945 USD, 20 sites cost 3700 USD. The split
+          of the work changes the cost.
+    \item The hardware is often the smallest part of the cost. The next
+          frame gives the running costs.
+    \item Prices change, the price of memory most. Ask the reseller on the
+          day of the order.
+  \end{itemize}
+  \source{Kit pages of the textbook (2025); raspberrypi.com, ``Camera Module
+    3'' (2026-10-03).}
+\end{frame}
+
+% ------------------------------------------------------------------ cost run
+\begin{frame}{Cost budget: running the system}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{0.50\textwidth}r@{}}
+    \toprule
+    \textbf{Data of one site in 30 days} & \textbf{Volume} \\
+    \midrule
+    Video, H.264 1280 x 720 (2.62 Mbit/s) & 848.4 GB \\
+    Raw IMU at 50 Hz, one JSON message each (147 bytes) & 19.1 GB \\
+    Detections, 10 each second & 4.3 GB \\
+    A count each minute & 5.1 MB \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item Running costs: energy, the network, a cloud service, the
+          replacement of failed devices, and the time of the people who
+          watch and update the system.
+    \item One model update (2.9 MB, with resume) for 100 sites: 302 MB.
+          Four each year: 1.2 GB. Small against the video.
+    \item The data that leaves the site sets the cost of the link and of
+          the cloud: send results, not raw data (Days 11 and 12).
+  \end{itemize}
+  \source{Day 11, Part 2 (video bit rate); Day 12, Part 3 (data rates);
+    Day 14, Part 1 (update). Here
+    1 GB = $10^9$ bytes.}
+\end{frame}
+
+% ------------------------------------------------------------------ compare
+\begin{frame}{Compare the options}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}L{0.27\textwidth}cccc@{}}
+    \toprule
+    & \textbf{XIAO only} & \textbf{Pi only} & \textbf{XIAO and Pi} &
+      \textbf{XIAO to cloud} \\
+    \midrule
+    R2: alarm within 3 s & \cmark & \cmark & \cmark & network \\
+    R3: alarm with no network & \cmark & \cmark & \cmark & \xmark \\
+    R4: person in the zone & \xmark & \cmark & \cmark & \xmark \\
+    R5: dashboard & \xmark & \cmark & \cmark & \cmark \\
+    R6: no cable on the machine & battery & \xmark & battery & battery \\
+    R7: no video leaves & \cmark & \cmark & \cmark & \cmark \\
+    Data to the cloud in 30 days & none & none & none & 19.1 GB \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item ``Pi only'' needs a sensor cable from each machine to the Pi.
+    \item ``XIAO and Pi'' meets R1 to R5, R7, and R8. R6 needs a battery
+          of about 4700 mAh, or a cable: the team decides with the owner.
+  \end{itemize}
+  \keypoint{Write the options and the reason for your choice. The review
+    checks the reason.}
+\end{frame}
+
+% ------------------------------------------------------------------ risk
+\begin{frame}{Test the riskiest assumption first}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.32\textwidth}L{0.28\textwidth}L{0.30\textwidth}@{}}
+    \toprule
+    \textbf{Assumption} & \textbf{First test} & \textbf{Plan B} \\
+    \midrule
+    The IMU separates a failing bearing & Record one machine with a known
+      fault & A microphone; a threshold on the RMS \\
+    The Wi-Fi reaches each machine & Read the signal strength at each
+      machine & A cable; a second access point \\
+    The camera sees the zone in bad light & Test images at night (Day 13)
+      & More light; a second camera \\
+    The battery lasts & Measure the mean current (Day 9) & A larger
+      battery; a cable \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item Build the riskiest part first, as a minimum viable product. If it
+          fails, the project changes early.
+    \item A part that the labs already showed (MQTT, the dashboard) has a
+          low risk: build it later.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ review
+\begin{frame}{Design review: what the reviewer checks}
+  \small
+  \begin{enumerate}
+    \item Each requirement has a number and a test.
+    \item Each budget has a value and a source: latency, memory, power,
+          cost. A guess is marked as a guess.
+    \item The model fits the board: flash, RAM, time.
+    \item The data: where it comes from, how many samples, who labels it,
+          and a test set that the training does not see.
+    \item The failure modes: no network, a failed sensor, a bad update
+          (Part 1).
+    \item The threats and the data that leaves the device (Part 1).
+    \item The riskiest assumption and its first test.
+  \end{enumerate}
+  \vskip 0.4em
+  The reviewer asks questions; the team answers with numbers. A weak point
+  is a result of the review, not a failure of the team.
+\end{frame}
+
+% ------------------------------------------------------------------ weak points
+\begin{frame}{Weak points that this course measured}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.31\textwidth}L{0.50\textwidth}r@{}}
+    \toprule
+    \textbf{Weak point} & \textbf{What the course measured} & \textbf{Day}
+      \\
+    \midrule
+    Accuracy on training images & mAP50 0.670 on 128 training images, 0.546
+      on 5000 test images & 8 \\
+    Calibration with one class & 69.2 percent in place of 100.0 & 4 \\
+    Radio always on & At most 22 h on 1000 mAh & 9, 14 \\
+    An open broker & A stranger read 1 of 1 messages and switched an LED &
+      14 \\
+    QoS 0 and a lost link & 51 messages lost in a cut of 1.5 s & 12 \\
+    Dark images & 38.4 percent in place of 77.4 percent & 13 \\
+    A list that grows & 65.6 MB each hour & 13 \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  A reviewer who knows these numbers asks the right questions. Use them in
+  your own review.
+  \source{Results of Days 4, 8, 9, 12, 13, and 14 of this course.}
+\end{frame}
+
+% ------------------------------------------------------------------ capstone 1
+\begin{frame}{Capstone: the five requirements}
+  \small
+  Your system must:
+  \begin{enumerate}
+    \item Use the XIAOML Kit and the Raspberry Pi.
+    \item Run at least one optimized model, with the size and the accuracy
+          before and after the optimization.
+    \item Make one decision locally, and continue to work without the
+          internet.
+    \item Send telemetry with MQTT to a dashboard.
+    \item Include a benchmark table with latency, memory, and energy.
+  \end{enumerate}
+  \vskip 0.4em
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{@{}L{0.70\textwidth}r@{}}
+    \toprule
+    \textbf{Rubric (Day 15)} & \textbf{Weight} \\
+    \midrule
+    The system works in the demonstration & 30 percent \\
+    Integration of the two boards, messages, and monitoring & 25 percent \\
+    Measured results and analysis of trade-offs & 25 percent \\
+    Report and presentation & 20 percent \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------------------------ capstone 2
+\begin{frame}{Capstone: the proposal and the plan}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{block}{The proposal: one page}
+        \small
+        \begin{itemize}
+          \item The problem and the user
+          \item The boards and the split of the work
+          \item The model and its optimization
+          \item The data: source, size, labels
+          \item The metrics and the budgets, with numbers
+          \item How it meets the five requirements
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.15}
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}L{1.4cm}L{3.5cm}@{}}
+        \toprule
+        \textbf{When} & \textbf{What} \\
+        \midrule
+        Day 14, A & Teams (20 min) \\
+        Day 14, B & Proposal (50 min) \\
+        Day 14, C & Design review (40 min) \\
+        Day 14, D & Build (40 min) \\
+        Day 15, A & Build, measure (80 min) \\
+        Day 15, B & Demonstration (10 min) \\
+        Day 15, C & Report, feedback \\
+        \bottomrule
+      \end{tabular}
     \end{column}
   \end{columns}
   \vskip 0.6em
   \small
-  \begin{itemize}
-    \item TLS encrypts each message and checks that nobody changed it. The
-          certificate proves the identity of the broker.
-    \item The cost is at the start: a handshake with certificates. Keep the
-          connection open: each message then costs 22 bytes more.
-    \item The ESP32-S3 has AES, SHA, and RSA hardware that makes TLS
-          possible on the XIAO (port 8883 by convention).
-  \end{itemize}
-  \source{Experiment of this part (OpenSSL 3.0.2, x86). ESP32-S3 data sheet
-    2.2, section ``Security''.}
-\end{frame}
-
-% ------------------------------------------------------------------ keys
-\begin{frame}{Keys}
-  \small
-  \begin{itemize}
-    \item \textbf{One key for each device.} A shared password lets one
-          stolen device open all others. A key for each device can be
-          revoked alone.
-    \item \textbf{No default password.} The Mirai botnet used factory
-          passwords. A device sets its key at installation.
-    \item \textbf{Not in the code repository.} The Day 12 sketch keeps the
-          Wi-Fi password in \code{arduino\_secrets.h}, outside the shared
-          code. A key in git stays in its history.
-    \item \textbf{Protected on the device.} The ESP32-S3 has 4096 bits of
-          eFuse memory, an HMAC unit, and an RSA signature unit whose private
-          key only the hardware can decrypt. On a Raspberry Pi, a key is a
-          file: set its rights (\code{chmod 600}).
-    \item \textbf{Change them.} Plan how to replace a key or a certificate
-          before it expires.
-  \end{itemize}
-  \source{ESP32-S3 data sheet 2.2, sections ``Security'', ``HMAC
-    Accelerator'', ``RSA Digital Signature Peripheral''.}
-\end{frame}
-
-% ------------------------------------------------------------------ theft
-\begin{frame}[fragile]{Model theft: the file is the model}
-\begin{lstlisting}[style=python, basicstyle=\ttfamily\scriptsize]
-interp = tf.lite.Interpreter("mnv2_int8.tflite")   # the Day 7 lab file
-interp.allocate_tensors()
-# 109 constant tensors with 3 487 830 values, for example:
-# shape [1280, 1, 1, 320]: -17, 29, -1, -44, 80, 55, 62, 23, ...
-\end{lstlisting}
-  \small
-  \begin{itemize}
-    \item A person with the SD card or the flash of a device has the model:
-          the standard interpreter reads each weight.
-    \item Encryption at rest: AES-256-GCM of the 4\,107\,968-byte file took
-          13.1 ms, its decryption 13.1 ms (one x86 core). A changed byte makes
-          the decryption fail.
-    \item The weak point is the key: it must be on the device to decrypt.
-          The ESP32-S3 has flash encryption in hardware. A person who takes
-          the SD card of a Raspberry Pi reads all files that the software
-          did not encrypt.
-  \end{itemize}
-  \source{Experiment of this part (LiteRT interpreter of TensorFlow,
-    package cryptography). ESP32-S3 data sheet 2.2.}
-\end{frame}
-
-% ------------------------------------------------------------------ extraction
-\begin{frame}{Model extraction through the outputs}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\scriptsize, >=stealth,
-      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
-                 align=center, text width=1.8cm, minimum height=0.85cm}]
-    \node[st] (a) at (0,0) {Attacker\\ images};
-    \node[st, fill=cardinalred!12] (m) at (3.0,0) {Device model\\ (90.3\,\%)};
-    \node[st, fill=darkcyan!15] (c) at (6.6,0) {Copy, trained on the
-      outputs (85.3\,\%)};
-    \draw[->] (a) -- node[above] {queries} (m);
-    \draw[->] (m) -- node[above] {scores} (c);
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.5em
-  \small
-  \begin{itemize}
-    \item Day 6: a small student trained only on the scores of the teacher
-          for 60\,000 images with no label reached 85.3 percent. The teacher
-          had 90.3 percent. This is a copy through the outputs.
-    \item An attacker needs no file, only many queries and the scores.
-    \item Defenses: give only the class, not all scores; limit the queries
-          of each client; watch for many unusual queries; mark the model
-          (watermark) to prove a copy.
-  \end{itemize}
-  \source{Day 6, Part 2 (distillation experiment). Defenses: \emph{Machine
-    Learning Systems}, Volume II, chapter ``Security \& Privacy''.}
-\end{frame}
-
-% ------------------------------------------------------------------ integrity
-\begin{frame}{Integrity: signed updates and secure boot}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\scriptsize, >=stealth,
-      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
-                 align=center, text width=1.75cm, minimum height=0.85cm}]
-    \node[st] (a) at (0,0) {Server: SHA-256 of the file};
-    \node[st, fill=cardinalred!12] (b) at (2.6,0) {Sign the hash (private
-      key)};
-    \node[st] (c) at (5.2,0) {Device: SHA-256 again};
-    \node[st, fill=darkcyan!15] (d) at (7.8,0) {Check the signature (public
-      key)};
-    \draw[->] (a) -- (b); \draw[->] (b) -- (c); \draw[->] (c) -- (d);
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.5em
-  \small
-  \begin{itemize}
-    \item A hash proves that the file did not change in transit. A signature
-          also proves who made it: only the holder of the private key can
-          sign.
-    \item Cost on one x86 core: SHA-256 of the 4\,107\,968-byte file 11.3 ms;
-          an Ed25519 signature of 64 bytes, its check 0.14 ms.
-    \item Secure boot applies the same check to the program at each start.
-          The ESP32-S3 boots only firmware with a valid RSA-PSS signature
-          when secure boot is on.
-  \end{itemize}
-  \source{Experiment of this part. ESP32-S3 data sheet 2.2, section
-    ``Secure Boot''.}
-\end{frame}
-
-% ------------------------------------------------------------------ physical
-\begin{frame}{Physical access}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.15}
-  \setlength{\tabcolsep}{4pt}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.30\textwidth}L{0.60\textwidth}@{}}
-    \toprule
-    \textbf{Attack} & \textbf{Defense} \\
-    \midrule
-    Read the SD card or the flash & Encrypt the data and the model; keep no
-      data that the task does not need \\
-    Use the USB or the debug port & Disable the debug port (an eFuse of the
-      ESP32-S3); no login with a default password \\
-    Load a different program & Secure boot; signed updates \\
-    Replace or cover the sensor & Input checks (Day 13); a second sensor;
-      a tamper switch \\
-    Take the device away & A key for each device that the server can revoke
-      \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \small
-  \begin{itemize}
-    \item With physical access, a network password does not help. The
-          defense must be in the hardware and in the boot chain.
-    \item A case with a lock and a mount out of reach are also defenses.
-  \end{itemize}
-  \source{\emph{Machine Learning Systems}, Volume II, chapter ``Security
-    \& Privacy'' (physical attacks). ESP32-S3 data sheet 2.2.}
-\end{frame}
-
-% ------------------------------------------------------------------ inputs
-\begin{frame}{False inputs}
-  \small
-  \begin{itemize}
-    \item A model has no common sense. A printed photo, a sticker, a sound
-          from a speaker, or a light can change its output.
-    \item On a device, the attacker controls the scene, not the code: the
-          attack goes through the sensor.
-    \item Defenses that this course built:
-          \begin{itemize}
-            \item input checks: brightness, sharpness, value range (Day 13);
-            \item the decision layer: several windows, hysteresis, a second
-                  condition before an action (Day 12);
-            \item a second sensor that must agree for an important action.
-          \end{itemize}
-    \item Poisoned data: a sample that an attacker places in the next
-          training set. Check the origin of new data before you train
-          (Day 13, the loop back to training).
-  \end{itemize}
-  \keypoint{Do not let one model output start an action that can hurt
-    somebody.}
-\end{frame}
-
-% ------------------------------------------------------------------ privacy
-\begin{frame}{Privacy by design}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.15}
-  \setlength{\tabcolsep}{4pt}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.24\textwidth}L{0.66\textwidth}@{}}
-    \toprule
-    \textbf{Rule} & \textbf{In the course systems} \\
-    \midrule
-    Process on the device & The XIAO sends a keyword event, not the audio
-      (Day 12) \\
-    Send results & A count each minute, not the video (Day 12, Part 3) \\
-    Minimize the logs & Counts and scores, no images (Day 13) \\
-    Limit the time & Rotation, a retention for each folder (Day 13) \\
-    Protect the link & Passwords, access rules, TLS (this part) \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \small
-  \begin{itemize}
-    \item Data that never leaves the device cannot leak from the cloud.
-    \item Federated learning keeps the raw data local, but the weights can
-          still leak facts (Part 1).
-    \item Tell the people near the device what it records.
-  \end{itemize}
-\end{frame}
-
-% ------------------------------------------------------------------ watchdog
-\begin{frame}[fragile]{Reliability: watchdogs}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
-[Service]                       # a unit of systemd for the detector
-Type=notify
-ExecStart=/home/edge/yolo/bin/python monitor_detect.py ...
-WatchdogSec=3                   # no ping for 3 s: stop and restart
-Restart=on-failure
-RestartSec=1
-\end{lstlisting}
-  \small
-  \begin{itemize}
-    \item The program sends \code{WATCHDOG=1} to systemd in each loop. A
-          program that hangs stops sending, and systemd restarts it.
-    \item Test with a program that stopped its pings after 6 s: systemd
-          started it again 4.3 s and 4.5 s after the last ping.
-    \item The ESP32-S3 has three watchdog timers in hardware. Two of them
-          are on during the boot, to recover from a failed start.
-  \end{itemize}
-  \source{Experiment of this part (\texttt{systemd-run --user} with the same
-    settings). ESP32-S3 data sheet 2.2, section ``Watchdog Timers''.}
-\end{frame}
-
-% ------------------------------------------------------------------ degraded
-\begin{frame}{Reduced operation after a failure}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.15}
-  \setlength{\tabcolsep}{4pt}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.25\textwidth}L{0.38\textwidth}L{0.29\textwidth}@{}}
-    \toprule
-    \textbf{Failure} & \textbf{Reduced operation} & \textbf{Report} \\
-    \midrule
-    Camera read fails & No decisions from the camera; a safe state &
-      ERROR, a count \\
-    New model fails its test & The old model (Part 1) & The version that
-      runs \\
-    Board too hot & A smaller model or fewer frames & Temperature,
-      throttled bits \\
-    Link to the cloud lost & Local decisions, a queue (Day 12) & Queue
-      length \\
-    Disk almost full & Stop the detailed log & Free disk \\
-    Clock not set & Mark the times as not trusted & A flag in each message
-      \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \small
-  \begin{itemize}
-    \item A device that does less, and says so, is better than a device that
-          stops or does wrong things in silence.
-    \item Each reduced mode needs a test: cut the camera, fill the disk,
-          stop the link, as in the Day 12 lab.
-  \end{itemize}
-\end{frame}
-
-% ------------------------------------------------------------------ checklist
-\begin{frame}{The lab systems against a product}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.15}
-  \setlength{\tabcolsep}{4pt}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.26\textwidth}L{0.30\textwidth}L{0.34\textwidth}@{}}
-    \toprule
-    \textbf{Topic} & \textbf{The labs} & \textbf{A product} \\
-    \midrule
-    Broker & Open, no TLS & A user for each device, access rules, TLS \\
-    Keys & One Wi-Fi password in a file & A key for each device, in hardware
-      where possible \\
-    Updates & Upload by cable & Signed OTA updates with rollback (Part 1) \\
-    Model file & Plain file & Encrypted, signed, versioned \\
-    Restart & By hand & Watchdog, reduced modes \\
-    Data & Logs on the card & Minimized, rotated, retention \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \small
-  The labs keep the setup short. Your capstone design names which rows of
-  the right column it needs, and why.
+  Teams of three or four students. Keep the scope small: reuse the labs and
+  add one new part. A small system that works scores more than a large
+  system that does not.
 \end{frame}
 
 % ------------------------------------------------------------------ exercise
-\exerciseframe{Threats of the Day 12 system}{%
-  The Day 12 system: the XIAO sends keyword events with MQTT to the broker
-  on the Raspberry Pi; \code{decide.py} switches the LED of the XIAO; the
-  forwarder sends the decisions to the cloud broker. The lab broker is open
-  and has no TLS.
-  \begin{enumerate}
-    \item List at least five threats. For each one, name the point of the
-          attack surface and the goal that it harms.
-    \item Select two mitigations that remove the largest risk for the least
-          work. Say what each one costs.
-  \end{enumerate}}
+\exerciseframe{Review a parking gate design}{%
+  A team proposes this design:
+  \begin{itemize}
+    \item A XIAOML Kit on a pole at the parking entrance, on a battery of
+          1000 mAh. Wi-Fi stays connected.
+    \item Each second, it sends a camera image of 96 x 96 pixels to a cloud
+          server. YOLO11n at 640 pixels detects cars there.
+    \item The cloud sends ``open'' to the gate when it detects a car.
+    \item Accuracy: 99 percent on the training images.
+    \item The team updates the model with a USB cable. The broker has no
+          password.
+  \end{itemize}
+  Find three weak points. For each one, give a number or a result of the
+  course, and propose a change.}
 
-\answerframe{Threats of the Day 12 system}{%
+\answerframe{Review a parking gate design}{%
   \footnotesize
   \begin{itemize}
-    \item \textbf{False commands}: any client publishes \code{led=1} (broker;
-          integrity). \textbf{False events}: any client publishes ``yes''
-          (broker; integrity). \textbf{Eavesdropping} on the Wi-Fi
-          (radio; confidentiality). \textbf{Flood} of the broker (broker;
-          availability). \textbf{Wi-Fi password} read from a stolen XIAO
-          (flash; confidentiality). \textbf{Queue and logs} read from the SD
-          card (storage; privacy). \textbf{A sound} that the model takes as
-          ``yes'' (sensor; integrity).
-    \item \textbf{Mitigation 1}: a user for each device and the access rule
-          \code{pattern readwrite edgeai/\%u/\#}. It stops the false commands
-          and events of the measured test. Cost: a password file and one
-          setting on each device.
-    \item \textbf{Mitigation 2}: TLS on the broker. It stops the
-          eavesdropping. Cost in the test: 51.9 ms to connect and 22 bytes more
-          for each message; certificates to manage.
-    \item Other good answers: flash encryption on the XIAO, a rate limit,
-          a second condition in \code{decide.py}.
+    \item \textbf{Power}: the Sense board alone needs at least 167.2 mW
+          with Wi-Fi connected: at most 22 h on 1000 mAh, before the camera.
+          Change: mains power, or a local model and light sleep (Day 9).
+    \item \textbf{No internet, no gate}: the decision is in the cloud, so the
+          gate fails with the link (requirement 3). Change: detect on the
+          device, send only events (Day 12).
+    \item \textbf{Accuracy on training images}: Day 8 gave 0.670 on training
+          images and 0.546 on test images. Change: a test set of the site.
+    \item \textbf{Model and images}: YOLO11n at 640 pixels on an image of
+          96 pixels gives no detail; the images can show persons and number
+          plates (privacy, Day 11, Part 3).
+    \item \textbf{Updates and broker}: a USB cable on a pole does not scale
+          (Part 1); an open broker accepts a false ``open'' (Part 1).
   \end{itemize}}

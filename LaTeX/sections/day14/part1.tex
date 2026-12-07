@@ -1,23 +1,31 @@
-% Part 1 of Day 14: Life cycle in production.
+% Part 1 of Day 14: Updates and security in production.
 %
 % Topics of the syllabus: model versions, over-the-air updates, rollback;
 % different hardware in one fleet; overview of on-device adaptation and
-% federated learning. Exercise: write the update plan for 100 devices with a
-% bad network.
+% federated learning; attack surface, model theft; keys and encrypted
+% transport; signed updates; watchdogs and reduced operation after a
+% failure. Exercise: write the update plan for 100 devices with a bad
+% network, and name the threats to it.
 %
 % The numbers of this part have three origins. Each frame says so in its
 % source line.
-% 1. An experiment of this course. A simulated update of
-%    100 devices over a bad network (synthetic links, seed 0), and federated
-%    averaging of the Day 6 student CNN on Fashion-MNIST (x86 processor).
+% 1. Experiments of this course. A simulated update of 100 devices over a
+%    bad network (synthetic links, seed 0). Three Mosquitto 2.0.11 brokers
+%    (open; passwords and an access rule; TLS), a model file of the Day 7
+%    lab with AES-GCM and Ed25519 (package cryptography), and a watchdog of
+%    user systemd. All on an x86 machine.
 % 2. The esp32 Arduino core 3.3.12 (the partition table default_8MB.csv,
-%    the rollback setting, the hooks verifyOta and verifyRollbackLater).
+%    the rollback setting, the hooks verifyOta and verifyRollbackLater), the
+%    ESP32-S3 data sheet version 2.2 (security features, watchdogs), and the
+%    Day 6 distillation result (a copy from outputs only).
 % 3. The textbook, Volume II (a preview): the edge fleet controls, the
 %    rollout risk formula, the canary steps, the adaptation of each device
-%    class, and federated learning.
+%    class, federated learning, and the chapter "Security & Privacy" (the
+%    attack surface, model theft, physical access, the Mirai botnet).
 
-\theorypart{Life cycle in production}%
-  {write the update plan for 100 devices with a bad network}
+\theorypart{Updates and security in production}%
+  {write the update plan for 100 devices with a bad network, and name its
+   threats}
 
 % ------------------------------------------------------------------ life
 \begin{frame}{A deployed model has a life}
@@ -289,26 +297,6 @@ ln -sfn 1.3.0 current.new && mv -T current.new current     # roll back
   \source{File sizes of the Day 8 lab.}
 \end{frame}
 
-% ------------------------------------------------------------------ net plot
-\begin{frame}{How fast the fleet gets the file}
-  \begingroup\centering
-  \includegraphics[width=0.92\textwidth]{images/day14/ota.pdf}\par
-  \endgroup
-  \vskip 0.2em
-  \small
-  \begin{itemize}
-    \item With a restart, a slow device whose link drops before the end
-          never finishes the large file. It sends many bytes for nothing.
-    \item With a resume, all devices that are on get both files. The last
-          devices are the ones that were off: the time of the full fleet
-          does not depend on the file.
-    \item Small files help twice: a shorter download, and less chance of a
-          lost link during it. The \code{int8} file has 29 percent of the
-          size of the NCNN file.
-  \end{itemize}
-  \source{Simulation of this part.}
-\end{frame}
-
 % ------------------------------------------------------------------ staged result
 \begin{frame}{A staged rollout in the same simulation}
   \footnotesize
@@ -372,9 +360,9 @@ ln -sfn 1.3.0 current.new && mv -T current.new current     # roll back
 \end{frame}
 
 % ------------------------------------------------------------------ adapt
-\begin{frame}{On-device adaptation}
+\begin{frame}{On-device adaptation and federated learning}
   \footnotesize
-  \renewcommand{\arraystretch}{1.15}
+  \renewcommand{\arraystretch}{1.12}
   \setlength{\tabcolsep}{4pt}
   \begingroup\centering
   \begin{tabular}{@{}L{0.26\textwidth}L{0.34\textwidth}L{0.30\textwidth}@{}}
@@ -390,97 +378,334 @@ ln -sfn 1.3.0 current.new && mv -T current.new current     # roll back
       Large devices only \\
     \bottomrule
   \end{tabular}\par\endgroup
-  \vskip 0.6em
-  \small
-  \begin{itemize}
-    \item Training needs memory for the activations and the gradients, not
-          only for the weights. A device that runs a model cannot always
-          train it.
-    \item Each device then has its own model state. The versions now include
-          the local state of each device.
-    \item Adapt only when the device is idle, has power, and stays below its
-          temperature limit.
-  \end{itemize}
-  \source{\emph{Machine Learning Systems}, Volume II, chapter ``Edge
-    Intelligence'' (the adaptation of each device class).}
-\end{frame}
-
-% ------------------------------------------------------------------ fl idea
-\begin{frame}{Federated learning}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\scriptsize, >=stealth,
-      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
-                 align=center, text width=1.5cm, minimum height=0.8cm}]
-    \node[st, fill=darkcyan!15, text width=2.6cm] (s) at (4.2,1.5)
-      {\textbf{Server}\\ mean of the weights};
-    \foreach \x/\n in {0.6/1, 3.0/2, 5.4/3, 7.8/{N}} {
-      \node[st] (c\n) at (\x,-0.3) {Device \n\\ local data};
-    }
-    \foreach \n in {1,2,3,{N}} {
-      \draw[->, darkcyan] ([xshift=-3pt]s.south) -- ([xshift=-3pt]c\n.north);
-      \draw[->, cardinalred] ([xshift=3pt]c\n.north) -- ([xshift=3pt]s.south);
-    }
-    \node[darkcyan, anchor=west] at (8.6,1.4) {global weights};
-    \node[cardinalred, anchor=west] at (8.6,1.0) {new weights};
-  \end{tikzpicture}\par\endgroup
   \vskip 0.4em
   \small
   \begin{itemize}
-    \item Each round: the server sends the model; each device trains on its
-          own data; the server takes the mean of the new weights, weighted
-          by the number of samples (federated averaging).
-    \item The raw data stays on the device. Only weights cross the network.
-    \item Not private by itself: weights and gradients can leak facts about
-          the data. Secure aggregation and differential privacy add
-          protection.
+    \item Training needs memory for the activations and the gradients. Each
+          device then has its own model state, and the versions include it.
+    \item Federated learning: the server sends the model, each device trains
+          on its own data, and the server takes the mean of the new weights
+          (federated averaging). The raw data stays on the device.
+    \item Not private by itself: the weights can leak facts about the data.
+          Each round needs devices that are on. Else: collect a sample of
+          data (Day 13) and train centrally.
   \end{itemize}
   \source{\emph{Machine Learning Systems}, Volume II, chapter ``Edge
     Intelligence''. Federated averaging: McMahan et al., 2017.}
 \end{frame}
 
-% ------------------------------------------------------------------ fl measured
-\begin{frame}{Measured: federated averaging}
+% ------------------------------------------------------------------ surface
+\begin{frame}{The attack surface of the Day 12 system}
   \begingroup\centering
-  \includegraphics[width=0.88\textwidth]{images/day14/fedavg.pdf}\par
-  \endgroup
-  \vskip 0.2em
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=1.45cm, minimum height=0.85cm},
+      atk/.style={circle, draw=cardinalred, fill=cardinalred!15, inner sep=1pt,
+                 font=\scriptsize\bfseries, text=cardinalred}]
+    \node[st] (s) at (0,0) {Microphone, camera};
+    \node[st, fill=cardinalred!12] (x) at (2.2,0) {XIAO\\ model, keys};
+    \node[st] (b) at (4.6,0) {Broker on the Raspberry Pi};
+    \node[st] (d) at (7.0,0) {Decision, forwarder};
+    \node[st, fill=darkcyan!15] (c) at (9.2,0) {Cloud};
+    \draw[->] (s) -- (x); \draw[<->] (x) -- node[above] {Wi-Fi} (b);
+    \draw[<->] (b) -- (d); \draw[->] (d) -- node[above] {link} (c);
+    \node[atk] at (0,0.8) {1}; \node[atk] at (2.2,0.8) {2};
+    \node[atk] at (3.4,-0.55) {3}; \node[atk] at (4.6,0.8) {4};
+    \node[atk] at (7.0,0.8) {5}; \node[atk] at (8.1,-0.55) {6};
+    \node[atk] at (2.2,-0.8) {7};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}
+  \begingroup\centering
+  \begin{tabular}{@{}rL{0.38\textwidth}rL{0.44\textwidth}@{}}
+    1 & A false input: a sound, a photo, a light & 5 & The SD card: the
+      queue, the logs, the model files \\
+    2 & The flash: the program, the model, the Wi-Fi password & 6 & The
+      link to the cloud \\
+    3 & The radio: read or send messages & 7 & The USB and debug port, the
+      update channel \\
+    4 & The broker: any client can connect & & \\
+  \end{tabular}\par\endgroup
+  \vskip 0.3em
   \small
-  \begin{itemize}
-    \item The Day 6 student CNN (6218 parameters), Fashion-MNIST, 10
-          clients, 1 local epoch in each round.
-    \item After 20 rounds: 82.3 percent with all classes on each client;
-          36.0 to 48.5 percent in the last 5 rounds with 1 or 2 classes.
-          Central training: 88.2 percent after 20 epochs.
-    \item Data that differs from device to device (non-IID) makes the local
-          models pull in different directions.
-  \end{itemize}
-  \source{Experiment of this part (Keras, x86 processor, seed 0).}
+  The attack surface is each point where an attacker can read, change, or
+  stop something. Each point needs its own defense.
 \end{frame}
 
-% ------------------------------------------------------------------ fl cost
-\begin{frame}{The cost of federated learning}
+% ------------------------------------------------------------------ threats
+\begin{frame}{Threats of an edge AI system}
   \footnotesize
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}lr@{}}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.22\textwidth}L{0.36\textwidth}L{0.34\textwidth}@{}}
     \toprule
-    One update of the model (6218 values in \code{float32}) & 24.3 KB \\
-    One round: 10 downloads and 10 uploads & 485.8 KB \\
-    20 rounds & 9.49 MB \\
-    The raw images of one client (6000 images of 28 x 28) & 4.49 MB \\
+    \textbf{Threat} & \textbf{Example} & \textbf{It harms} \\
+    \midrule
+    Eavesdropping & Read the MQTT messages on the Wi-Fi & Privacy \\
+    False commands & Publish \code{led=1} to a device & Integrity, safety
+      \\
+    Model theft & Copy the model file from the SD card & The value of the
+      model \\
+    Model extraction & Query the model and train a copy & The value of the
+      model \\
+    False input & A sound or a photo that fools the model & The decisions
+      \\
+    Poisoned data & False samples for the next training & The next model \\
+    Physical access & Read the flash, use the debug port & All of the above
+      \\
+    Denial of service & Flood the broker, jam the Wi-Fi & Availability \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.5em
+  \small
+  Select the defenses by risk: how likely is the threat, and how bad is the
+  result for this system?
+  \source{After \emph{Machine Learning Systems}, Volume II, chapter
+    ``Security \& Privacy''.}
+\end{frame}
+
+% ------------------------------------------------------------------ open broker
+\begin{frame}{Measured: the open broker of the lab}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{0.44\textwidth}ccc@{}}
+    \toprule
+    \textbf{Test} & \textbf{Open} & \textbf{Passwords, rule} &
+      \textbf{TLS too} \\
+    \midrule
+    Messages of g07 that a stranger reads & 1 & 0 & 0 \\
+    False \code{led=1} that the g07 device gets & 1 & 0 & 0 \\
+    Client with no password & accepted & refused & refused \\
+    Client with a wrong password & accepted & refused & refused \\
+    TLS client that does not know the CA & & & refused \\
     \bottomrule
   \end{tabular}
   \vskip 0.6em
   \small
   \begin{itemize}
-    \item For this small model, one update is much smaller than the data of
-          one client. For a model of millions of parameters, the rounds add
-          up to more than the data.
-    \item Each round needs devices that are on, have power, and have a
-          link. Slow devices (stragglers) must not stop a round.
-    \item Use it when the data must stay on the devices and the devices can
-          train. Else: collect a sample of data (Day 13) and train centrally.
+    \item The lab broker of Day 12 accepts any client. A stranger in the
+          Wi-Fi subscribes to \code{\#}, reads all messages, and switches
+          the LED of another group.
+    \item In the second and third broker the stranger is the user g08: a
+          valid user of a different group.
+    \item The lab network is closed, so the lab accepts this risk. A product
+          cannot.
   \end{itemize}
-  \source{Calculation with the model of the experiment; 1 KB = 1024 bytes.}
+  \source{Experiment of this part: three Mosquitto 2.0.11 brokers on one
+    computer.}
+\end{frame}
+
+% ------------------------------------------------------------------ acl
+\begin{frame}[fragile]{Passwords and access rules in Mosquitto}
+\begin{lstlisting}[style=shell]
+mosquitto_passwd -c /etc/mosquitto/passwd g07   # asks for the password of g07
+\end{lstlisting}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+# /etc/mosquitto/conf.d/lab.conf
+listener 1883
+allow_anonymous false
+password_file /etc/mosquitto/passwd
+acl_file /etc/mosquitto/acl
+
+# /etc/mosquitto/acl: each user only in the tree of its own group
+pattern readwrite edgeai/%u/#
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{\%u} is the user name. The user g07 reads and writes only
+          below \code{edgeai/g07/}.
+    \item A message to a topic that the rule denies is dropped with no
+          error, and a subscription to \code{\#} gets nothing of the other
+          groups.
+    \item Better: one user for each device, so that a stolen device can be
+          removed alone.
+  \end{itemize}
+  \source{The settings of the experiment of this part; the file names are
+    those of a Raspberry Pi.}
+\end{frame}
+
+% ------------------------------------------------------------------ tls
+\begin{frame}{Encrypted transport: TLS}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.15}
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        & \textbf{Plain} & \textbf{TLS} \\
+        \midrule
+        Connect, median & 2.4 ms & 51.9 ms \\
+        Bytes to connect & 36 & 3368 \\
+        Bytes of 100 messages & 10\,400 & 12\,600 \\
+        One message & 104 bytes & 126 bytes \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \small
+      An IMU message of 81 bytes of JSON, QoS 0, with a password. A counting
+      proxy measured the bytes.
+    \end{column}
+  \end{columns}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item TLS encrypts each message and checks that nobody changed it. The
+          certificate proves the identity of the broker.
+    \item The cost is at the start: a handshake with certificates. Keep the
+          connection open: each message then costs 22 bytes more.
+    \item The ESP32-S3 has AES, SHA, and RSA hardware that makes TLS
+          possible on the XIAO (port 8883 by convention).
+  \end{itemize}
+  \source{Experiment of this part (OpenSSL 3.0.2, x86). ESP32-S3 data sheet
+    2.2, section ``Security''.}
+\end{frame}
+
+% ------------------------------------------------------------------ keys
+\begin{frame}{Keys}
+  \small
+  \begin{itemize}
+    \item \textbf{One key for each device.} A shared password lets one
+          stolen device open all others. A key for each device can be
+          revoked alone.
+    \item \textbf{No default password.} In 2016 the Mirai botnet took more
+          than 600\,000 cameras and routers with factory passwords, for an
+          attack of 1.2 Tbit/s. A device sets its key at installation.
+    \item \textbf{Not in the code repository.} The Day 12 sketch keeps the
+          Wi-Fi password in \code{arduino\_secrets.h}, outside the shared
+          code. A key in git stays in its history.
+    \item \textbf{Protected on the device.} The ESP32-S3 has 4096 bits of
+          eFuse memory, an HMAC unit, and an RSA signature unit whose private
+          key only the hardware can decrypt. On a Raspberry Pi, a key is a
+          file: set its rights (\code{chmod 600}).
+    \item \textbf{Change them.} Plan how to replace a key or a certificate
+          before it expires.
+  \end{itemize}
+  \source{ESP32-S3 data sheet 2.2, sections ``Security'', ``HMAC
+    Accelerator'', ``RSA Digital Signature Peripheral''.}
+\end{frame}
+
+% ------------------------------------------------------------------ theft
+\begin{frame}{Model theft: copy the file or the outputs}
+  \small
+  \begin{itemize}
+    \item \textbf{The file.} A person with the SD card or the flash has the
+          model. The standard interpreter reads each of the 3\,487\,830
+          weights of the Day 7 lab file \code{mnv2\_int8.tflite}.
+    \item Encryption at rest: AES-256-GCM of the 4\,107\,968-byte file took
+          13.1 ms, its decryption 13.1 ms (one x86 core). A changed byte
+          makes the decryption fail.
+    \item The weak point is the key: it must be on the device. The ESP32-S3
+          has flash encryption in hardware. On a Raspberry Pi, software must
+          encrypt the files.
+    \item \textbf{The outputs.} Day 6: a student trained only on the scores
+          of the teacher (90.3 percent) for 60\,000 images with no label
+          reached 85.3 percent. An attacker needs no file, only many queries.
+    \item Defenses: give only the class, not all scores; limit the queries
+          of each client; mark the model (watermark) to prove a copy.
+  \end{itemize}
+  \source{Experiment of this part (LiteRT interpreter, package
+    cryptography). Day 6, Part 2. \emph{Machine Learning Systems}, Volume
+    II, chapter ``Security \& Privacy''. ESP32-S3 data sheet 2.2.}
+\end{frame}
+
+% ------------------------------------------------------------------ integrity
+\begin{frame}{Integrity: signed updates and secure boot}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=1.75cm, minimum height=0.85cm}]
+    \node[st] (a) at (0,0) {Server: SHA-256 of the file};
+    \node[st, fill=cardinalred!12] (b) at (2.6,0) {Sign the hash (private
+      key)};
+    \node[st] (c) at (5.2,0) {Device: SHA-256 again};
+    \node[st, fill=darkcyan!15] (d) at (7.8,0) {Check the signature (public
+      key)};
+    \draw[->] (a) -- (b); \draw[->] (b) -- (c); \draw[->] (c) -- (d);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item A hash proves that the file did not change in transit. A signature
+          also proves who made it: only the holder of the private key can
+          sign.
+    \item Cost on one x86 core: SHA-256 of the 4\,107\,968-byte file 11.3 ms;
+          an Ed25519 signature of 64 bytes, its check 0.14 ms.
+    \item Secure boot applies the same check to the program at each start.
+          The ESP32-S3 boots only firmware with a valid RSA-PSS signature
+          when secure boot is on.
+    \item Physical access: disable the debug port (an eFuse), use a locked
+          case. A network password does not help here.
+  \end{itemize}
+  \source{Experiment of this part. ESP32-S3 data sheet 2.2, section
+    ``Secure Boot''.}
+\end{frame}
+
+% ------------------------------------------------------------------ watchdog
+\begin{frame}[fragile]{Watchdogs and reduced operation}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+[Service]                  # a unit of systemd
+Type=notify
+WatchdogSec=3              # no ping for 3 s: stop and restart
+Restart=on-failure
+\end{lstlisting}
+  \vskip -0.2em
+  \scriptsize
+  \renewcommand{\arraystretch}{1.08}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.36\textwidth}L{0.36\textwidth}L{0.20\textwidth}@{}}
+    \toprule
+    \textbf{Failure} & \textbf{Reduced operation} & \textbf{Report} \\
+    \midrule
+    New model fails its test & The old model (this part) & The version \\
+    Board too hot (Day 9, Part 3) & A smaller model or fewer frames &
+      Temperature \\
+    Link lost (Day 12, Part 3) & Local decisions, a queue & Queue length \\
+    Disk almost full (Day 13, Part 2) & Stop the detailed log & Free disk \\
+    Clock not set (Day 12, Part 3) & Mark the times as not trusted & A
+      flag \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.3em
+  \small
+  \begin{itemize}
+    \item The program sends \code{WATCHDOG=1} in each loop. Test: a program
+          that stopped was started again 4.3 s after its last ping.
+    \item A device that does less, and says so, is better than a device that
+          stops or does wrong things in silence.
+  \end{itemize}
+  \source{Experiment of this part (\texttt{systemd-run --user}). ESP32-S3
+    data sheet 2.2, section ``Watchdog Timers''.}
+\end{frame}
+
+% ------------------------------------------------------------------ checklist
+\begin{frame}{The lab systems against a product}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.26\textwidth}L{0.30\textwidth}L{0.34\textwidth}@{}}
+    \toprule
+    \textbf{Topic} & \textbf{The labs} & \textbf{A product} \\
+    \midrule
+    Broker & Open, no TLS & A user for each device, access rules, TLS \\
+    Keys & One Wi-Fi password in a file & A key for each device, in hardware
+      where possible \\
+    Updates & Upload by cable & Signed OTA updates with rollback \\
+    Model file & Plain file & Encrypted, signed, versioned \\
+    Restart & By hand & Watchdog, reduced modes \\
+    Data & Logs on the card & Minimized, rotated, retention (Day 13) \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  The labs keep the setup short. Your capstone design names which rows of
+  the right column it needs, and why.
 \end{frame}
 
 % ------------------------------------------------------------------ exercise
@@ -495,10 +720,11 @@ ln -sfn 1.3.0 current.new && mv -T current.new current     # roll back
     \item In which stages do you roll out, and how long does each stage
           wait?
     \item When do you roll back, and who decides?
+    \item Name two threats to this update channel and one defense for each.
   \end{itemize}}
 
 \answerframe{An update plan}{%
-  \small
+  \footnotesize
   \begin{itemize}
     \item \textbf{File}: the \code{int8} file (2.9 MB, not 9.9 MB) with a
           manifest: version, size, SHA-256, signature, oldest program. The
@@ -513,4 +739,7 @@ ln -sfn 1.3.0 current.new && mv -T current.new current     # roll back
           the program crashes again and again; the fleet server when the
           health check fails; a person when the model metrics of the canary
           change against the old version. Stop the rollout at once.
+    \item \textbf{Threats}: a false model file from a stranger (defense: the
+          signature check); a copy of the model from a stolen device
+          (defense: an encrypted file and a key for each device).
   \end{itemize}}
