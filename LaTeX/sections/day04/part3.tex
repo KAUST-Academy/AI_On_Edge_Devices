@@ -483,22 +483,23 @@ def fake_quant(x, S, Z):
     \code{int8} model loses less than 1 point''.}
 \end{frame}
 
-\begin{frame}{The lab of today}
+\begin{frame}{What the lab measures and why}
   \small
-  \renewcommand{\arraystretch}{1.15}
+  \renewcommand{\arraystretch}{1.25}
   \begingroup\centering
-  \begin{tabular}{@{}L{0.08\textwidth}L{0.12\textwidth}L{0.70\textwidth}@{}}
+  \begin{tabular}{@{}L{0.42\textwidth}L{0.50\textwidth}@{}}
     \toprule
-    \textbf{Part} & \textbf{Time} & \textbf{Work} \\
+    \textbf{You measure} & \textbf{Why: the frames of the lecture} \\
     \midrule
-    A & 30 min & Quantize tensors by hand in NumPy. Measure the rounding
-                 error and the clipping error. \\
-    B & 50 min & Quantize a small CNN after the training. Change the
-                 calibration set, and observe the accuracy. \\
-    C & 40 min & Train the same CNN with simulated quantization. Compare
-                 with the result of Part B. \\
-    D & 30 min & Put the float model and the \code{int8} model of Day 3 on
-                 the board. Compare flash, arena, latency, and accuracy. \\
+    The rounding error and the clipping error of tensors in NumPy
+      & The affine mapping of Part 1 \\
+    The accuracy of the \code{int8} model for two calibration sets
+      & The calibration of Part 2 \\
+    The accuracy after quantization-aware training
+      & The simulated quantization of this part \\
+    Flash, arena, latency, and accuracy of the float model and the
+    \code{int8} model on the board
+      & The three budgets of Day 1, with the protocol of Day 3 \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.4em
