@@ -164,3 +164,18 @@ number of your table decides it?
 | The plot of section 5 is empty | The file `features.npz` holds features of another run | Delete `features.npz` and run section 6 again. |
 | The accuracies change between two runs | The run is not reproducible | Keep the seed 0 in the two cells that call `keras.utils.set_random_seed`, and run the cells in the same order. |
 | The first run of the notebook takes more than 3 minutes | It computes the features of 960 clips in Python | Wait for it. The file `features.npz` makes the next run fast. |
+
+## Credits
+
+This lab adapts material from these sources:
+
+- The chapter "KWS Feature Engineering" of "Machine Learning Systems" by
+  Vijay Janapa Reddi and contributors (mlsysbook.ai, CC BY-NC-SA 4.0): the
+  steps of the pipeline, the length of a frame, and the number of filters
+  and of coefficients.
+- The repository XIAO-ESP32S3-Sense by Marcelo Rovai
+  (github.com/Mjrovai/XIAO-ESP32S3-Sense, Apache-2.0): the classes of the
+  keyword project and the address of the dataset.
+- The keyword dataset of Edge Impulse, with words of the dataset "Speech
+  Commands" by Pete Warden (CC BY 4.0). The script downloads it. It is not
+  in this repository.

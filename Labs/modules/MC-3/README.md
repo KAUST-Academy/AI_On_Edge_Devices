@@ -155,3 +155,15 @@ number of your table decides it?
 | The accuracies change between two runs | The run is not reproducible | Write `keras.utils.set_random_seed(0)` before each `model.fit`, and run the same cells in the same order. |
 | The plot of section 3 is empty | The window has no power above the noise | Check that `FFT_LENGTH` is 128 and that the file of the plot has been written in the working folder. |
 | The notebook is slow | The virtual environment is on a network drive | Copy the virtual environment to the local disk of the laptop. |
+
+## Credits
+
+This lab adapts material from these sources:
+
+- The chapter "DSP Spectral Features" of the XIAOML Kit in "Machine Learning
+  Systems" by Vijay Janapa Reddi and contributors (mlsysbook.ai,
+  CC BY-NC-SA 4.0): the feature list, the FFT settings, and the Python code
+  of the features.
+- The motion classification chapter of the same book, and the repository
+  XIAO-ESP32S3-Sense by Marcelo Rovai (github.com/Mjrovai/XIAO-ESP32S3-Sense,
+  Apache-2.0): the four motion classes of the simulated signals.
