@@ -45,7 +45,7 @@
 | `nbconvert` | 7.17.1 | Run of the notebooks with no browser |
 | `tensorflow-cpu` | 2.21.0 | `day03` (`motion_classifier.ipynb`: training and conversion), `day04` (`quantization.ipynb`: quantization and conversion to `int8`), `day06` (`compression.ipynb`: pruning, distillation, and quantization) |
 | `keras` | 3.12.4 | `day03`, `day04` (installed with `tensorflow-cpu`) |
-| `onnx`, `onnxruntime` | 1.23.1, 1.23.2 | Day 3 lecture (export from PyTorch) |
+| `onnx`, `onnxruntime` | 1.23.1, 1.23.2 | Day 7 lecture (export from PyTorch) |
 | `torch`, `torchvision` in the environment of the Day 7 lab | 2.13.0, 0.28.0 (CPU versions) | `day07` (`export_inspect.ipynb`). The package `litert-torch` selects these versions, so this lab has its own environment and its own file `Labs/day07/requirements.txt`. |
 | `litert-torch` | 0.9.4 | `day07` (export from PyTorch to LiteRT) |
 | `onnxscript` | 0.7.2 | `day07` (`torch.onnx.export` with `dynamo=True`) |

@@ -110,6 +110,39 @@
     \emph{EdgeML with Raspberry Pi}.}
 \end{frame}
 
+% ---------------------------------------------------- PyTorch, from Day 3
+\begin{frame}{PyTorch needs one more step: ONNX}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
+      b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
+                minimum width=1.9cm, minimum height=0.8cm, align=center}]
+    \node[b] (k) at (0,1.1)   {Keras};
+    \node[b] (p) at (0,-1.1)  {PyTorch};
+    \node[b, draw=cardinalred] (o) at (3.0,-1.1) {ONNX};
+    \node[b] (l) at (6.0,0)   {LiteRT file};
+    \node[b] (r) at (6.0,-2.0) {ONNX Runtime};
+    \node[b] (t) at (8.6,0)   {TensorFlow\\Lite Micro};
+    \draw[->] (k.east) -- node[above, sloped, font=\scriptsize]
+      {converter} (l.west);
+    \draw[->] (p) -- node[above, font=\scriptsize] {export} (o);
+    \draw[->] (o.east) -- node[above, sloped, font=\scriptsize]
+      {onnx2tf} (l.south west);
+    \draw[->] (o.east) -- (r.west);
+    \draw[->] (l) -- (t);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \begin{itemize}
+    \item ONNX is an exchange format for models. Many frameworks write it,
+          and many runtimes read it.
+    \item Day 3 converted Keras in one step. PyTorch goes to ONNX first.
+          A second tool makes the LiteRT file from the ONNX file.
+    \item ONNX Runtime runs the ONNX file directly. It does not run on a
+          microcontroller.
+  \end{itemize}
+  \keypoint{Each conversion step can change the model. Two steps need two
+    checks.}
+\end{frame}
+
 \begin{frame}[fragile]{ONNX: one format between the frameworks}
 \begin{lstlisting}[style=python]
 import torch, torchvision
@@ -123,17 +156,75 @@ torch.onnx.export(model, (example,), "mnv2_static.onnx",
 \end{lstlisting}
   \small
   \begin{itemize}
-    \item ONNX is an open standard for model files. It defines a list of
-          operators. The list has a version number: the \textbf{opset}.
+    \item ONNX defines a list of operators. The list has a version
+          number: the \textbf{opset}.
     \item The export follows the example input through the model and
           writes the graph. The model must be in the mode \code{eval()}.
     \item This file has 100 nodes: 52 \code{Conv}, 35 \code{Clip}, 10
           \code{Add}, and 3 more. The opset is 20.
-    \item Many tools read ONNX. So ONNX is also a step on the way to a
-          different format.
   \end{itemize}
   \keypoint{Open each exported file in Netron. Check the input shape, the
     operators, and the output.}
+\end{frame}
+
+\begin{frame}[fragile]{PyTorch to ONNX to LiteRT: the network of Day 3}
+\begin{lstlisting}[style=python]
+import torch, torch.nn as nn
+
+model = nn.Sequential(
+    nn.Linear(300, 20), nn.ReLU(),
+    nn.Linear(20, 10), nn.ReLU(),
+    nn.Linear(10, 4), nn.Softmax(dim=1),
+).eval()
+
+example = torch.rand(1, 300)                 # fixes the input shape
+torch.onnx.export(model, (example,), "model.onnx",
+                  input_names=["input"], output_names=["output"])
+\end{lstlisting}
+\begin{lstlisting}[style=shell]
+onnx2tf -i model.onnx -o saved_model         # writes model_float32.tflite
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item The small network of Day 3, Part 1, written in PyTorch: 300
+          inputs, 20 and 10 neurons, 4 outputs.
+    \item The ONNX file has the operators \code{Gemm}, \code{Relu},
+          \code{Gemm}, \code{Relu}, \code{Gemm}, \code{Softmax}.
+    \item The tool \code{onnx2tf} maps them to the LiteRT operators.
+  \end{itemize}
+  \source{Operator list: result of the export with PyTorch 2.14.1 for this
+    model.}
+\end{frame}
+
+\begin{frame}{The same network in four files}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.26\textwidth}rL{0.19\textwidth}L{0.31\textwidth}@{}}
+    \toprule
+    \textbf{File} & \textbf{Bytes} & \textbf{Storage format}
+    & \textbf{Operators} \\
+    \midrule
+    Keras file (\code{.keras})          & 43\,416 & ZIP archive
+        & 3 Dense layers \\
+    ONNX file from PyTorch              & 25\,818 & Protocol Buffers
+        & Gemm, Relu, Softmax \\
+    LiteRT file from Keras              & 26\,732 & FlatBuffers
+        & FULLY\_CONNECTED, SOFTMAX \\
+    LiteRT file from ONNX               & 27\,020 & FlatBuffers
+        & FULLY\_CONNECTED, SOFTMAX \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.8em
+  \begin{itemize}
+    \item All four files hold the same 25\,096 bytes of weights. The
+          difference is the description around the weights.
+    \item The two LiteRT files come from different converters. They are
+          not equal byte for byte, but they calculate the same function.
+    \item The file size is the flash that the model needs on the device.
+  \end{itemize}
+  \source{Measured with TensorFlow 2.21.0, PyTorch 2.14.1, onnx2tf 1.29.24.}
 \end{frame}
 
 % -------------------------------------------------------------- optimizer
@@ -158,8 +249,8 @@ torch.onnx.export(model, (example,), "mnv2_static.onnx",
     \item An optimization at the load can use facts about the device. It
           makes the start of the program slower.
     \item ONNX Runtime with MobileNetV2 and one thread: 26.4 ms with no
-          graph optimization, and 11.7 ms with all optimizations. A part
-          of this gain exists only on an x86 processor.
+          graph optimization, and 11.7 ms with all optimizations. Part 3
+          explains where the gain comes from.
   \end{itemize}
   \keypoint{One file gives a different latency at each optimization
     level.}
@@ -231,8 +322,7 @@ torch.onnx.export(model, (example,), "mnv2_static.onnx",
   \end{itemize}
   \keypoint{The kernel library alone can change the latency by a factor of
     30.}
-  \source{An experiment of this course on an x86 processor with AVX2. The
-    values say nothing about a board.}
+  \source{An experiment of this course on an x86 processor with AVX2.}
 \end{frame}
 
 \begin{frame}{Published for the Raspberry Pi 5}
@@ -401,13 +491,11 @@ scores = session.run(None, {"image": image})[0]
   \begin{itemize}
     \item ONNX Runtime and LiteRT are equal on this processor. They are 2.7
           times as fast as PyTorch.
-    \item The kernels of NCNN are made for Arm, not for this x86 processor.
-          On the Raspberry Pi, the order can change.
+    \item The kernels of NCNN are made first for Arm processors.
     \item The gain from 1 thread to 4 threads is near 3, not 4. Possible
           reasons: work that is not parallel, and memory-bound layers.
   \end{itemize}
-  \keypoint{This table is valid for one model on one processor. In the lab
-    you make the same table on the Raspberry Pi.}
+  \keypoint{In the lab you make the same table on the Raspberry Pi.}
   \source{MobileNetV2 on an x86 processor: an experiment of this course.}
 \end{frame}
 

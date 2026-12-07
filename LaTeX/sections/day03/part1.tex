@@ -1,7 +1,7 @@
 % Part 1 of Day 3: Deployment formats and conversion.
 %
-% Topics of the syllabus: Keras to LiteRT; PyTorch to ONNX to LiteRT;
-% FlatBuffers; operator support and conversion errors. Exercise: open a LiteRT
+% Topics of the syllabus: Keras to LiteRT; FlatBuffers; operator support and
+% conversion errors. The path PyTorch to ONNX to LiteRT is on Day 7, Part 2. Exercise: open a LiteRT
 % file in Netron and list its operators and tensor types.
 %
 % The example network of this part has 300 inputs, two hidden layers with 20
@@ -54,7 +54,7 @@
     \node[b] (d) at (6.45,0) {C array\\\code{model.h}};
     \node[b] (e) at (8.6,0)  {Firmware};
     \foreach \a/\b in {a/b, b/c, c/d, d/e} { \draw[->] (\a) -- (\b); }
-    \node[lab] at (0,-0.95)    {Keras or\\PyTorch};
+    \node[lab] at (0,-0.95)    {Keras};
     \node[lab] at (2.15,-0.95) {on the\\laptop};
     \node[lab] at (4.3,-0.95)  {graph and\\weights};
     \node[lab] at (6.45,-0.95) {the same\\bytes};
@@ -68,6 +68,8 @@
           It reads the same file format. Part 2 explains it.
     \item The C array is the file, byte for byte. The compiler puts it in
           the flash with the program.
+    \item A PyTorch model takes one more step, through the ONNX format.
+          Day 7 shows this path.
   \end{itemize}
 \end{frame}
 
@@ -328,100 +330,6 @@ const int g_model_len = sizeof(g_model);
   \end{itemize}
   \source{The script is in \texttt{Labs/hardware/HW-02/}. The command
     \texttt{xxd -i} gives the same bytes.}
-\end{frame}
-
-% ------------------------------------------------------------------- PyTorch
-\begin{frame}{PyTorch needs one more step: ONNX}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
-      b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
-                minimum width=1.9cm, minimum height=0.8cm, align=center}]
-    \node[b] (k) at (0,1.1)   {Keras};
-    \node[b] (p) at (0,-1.1)  {PyTorch};
-    \node[b, draw=cardinalred] (o) at (3.0,-1.1) {ONNX};
-    \node[b] (l) at (6.0,0)   {LiteRT file};
-    \node[b] (r) at (6.0,-2.0) {ONNX Runtime};
-    \node[b] (t) at (8.6,0)   {TensorFlow\\Lite Micro};
-    \draw[->] (k.east) -- node[above, sloped, font=\scriptsize]
-      {converter} (l.west);
-    \draw[->] (p) -- node[above, font=\scriptsize] {export} (o);
-    \draw[->] (o.east) -- node[above, sloped, font=\scriptsize]
-      {onnx2tf} (l.south west);
-    \draw[->] (o.east) -- (r.west);
-    \draw[->] (l) -- (t);
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.4em
-  \begin{itemize}
-    \item ONNX is an exchange format for models. Many frameworks write it,
-          and many runtimes read it.
-    \item A PyTorch model goes to ONNX first. A second tool makes the
-          LiteRT file from the ONNX file.
-    \item ONNX Runtime runs the ONNX file directly. Day 7 uses it on the
-          Raspberry Pi. It does not run on a microcontroller.
-  \end{itemize}
-  \vskip 0.2em
-  \keypoint{Each conversion step can change the model. Two steps need two
-    checks.}
-\end{frame}
-
-\begin{frame}[fragile]{PyTorch to ONNX to LiteRT}
-\begin{lstlisting}[style=python]
-import torch, torch.nn as nn
-
-model = nn.Sequential(
-    nn.Linear(300, 20), nn.ReLU(),
-    nn.Linear(20, 10), nn.ReLU(),
-    nn.Linear(10, 4), nn.Softmax(dim=1),
-).eval()
-
-example = torch.rand(1, 300)                 # fixes the input shape
-torch.onnx.export(model, (example,), "model.onnx",
-                  input_names=["input"], output_names=["output"])
-\end{lstlisting}
-\begin{lstlisting}[style=shell]
-onnx2tf -i model.onnx -o saved_model         # writes model_float32.tflite
-\end{lstlisting}
-  \small
-  \begin{itemize}
-    \item The export runs the model one time with the example input. The
-          example fixes the shape of each tensor.
-    \item The ONNX file has the operators \code{Gemm}, \code{Relu},
-          \code{Gemm}, \code{Relu}, \code{Gemm}, \code{Softmax}.
-    \item The tool \code{onnx2tf} maps them to the LiteRT operators.
-  \end{itemize}
-  \source{Operator list: result of the export with PyTorch 2.14.1 for this
-    model.}
-\end{frame}
-
-\begin{frame}{The same network in four files}
-  \small
-  \renewcommand{\arraystretch}{1.3}
-  \setlength{\tabcolsep}{4pt}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.26\textwidth}rL{0.19\textwidth}L{0.31\textwidth}@{}}
-    \toprule
-    \textbf{File} & \textbf{Bytes} & \textbf{Storage format}
-    & \textbf{Operators} \\
-    \midrule
-    Keras file (\code{.keras})          & 43\,416 & ZIP archive
-        & 3 Dense layers \\
-    ONNX file from PyTorch              & 25\,818 & Protocol Buffers
-        & Gemm, Relu, Softmax \\
-    LiteRT file from Keras              & 26\,732 & FlatBuffers
-        & FULLY\_CONNECTED, SOFTMAX \\
-    LiteRT file from ONNX               & 27\,020 & FlatBuffers
-        & FULLY\_CONNECTED, SOFTMAX \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.8em
-  \begin{itemize}
-    \item All four files hold the same 25\,096 bytes of weights. The
-          difference is the description around the weights.
-    \item The two LiteRT files come from different converters. They are
-          not equal byte for byte, but they calculate the same function.
-    \item The file size is the flash that the model needs on the device.
-  \end{itemize}
-  \source{Measured with TensorFlow 2.21.0, PyTorch 2.14.1, onnx2tf 1.29.24.}
 \end{frame}
 
 \begin{frame}{NCHW and NHWC: the order of the channels}
