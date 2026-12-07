@@ -28,21 +28,19 @@
   \begingroup\centering
   \begin{tikzpicture}[font=\footnotesize, x=0.05cm, y=1cm]
     % x unit: 1 = one minute. The bar is 180 minutes long.
-    \fill[coolgray!25]    (0,0)   rectangle (20,0.8);
-    \fill[darkcyan!55]    (20,0)  rectangle (40,0.8);
-    \fill[treegreen!60]   (40,0)  rectangle (80,0.8);
-    \fill[darkorange!55]  (80,0)  rectangle (125,0.8);
-    \fill[cardinalred!35] (125,0) rectangle (150,0.8);
+    \fill[darkcyan!55]    (0,0)   rectangle (20,0.8);
+    \fill[treegreen!60]   (20,0)  rectangle (60,0.8);
+    \fill[darkorange!55]  (60,0)  rectangle (115,0.8);
+    \fill[cardinalred!35] (115,0) rectangle (150,0.8);
     \fill[coolgray!45]    (150,0) rectangle (180,0.8);
-    \draw[white, line width=1pt] (20,0) -- (20,0.8) (40,0) -- (40,0.8)
-      (80,0) -- (80,0.8) (125,0) -- (125,0.8) (150,0) -- (150,0.8);
-    \node at (10,0.4)    {quiz};
-    \node at (30,0.4)    {\textbf{A}};
-    \node at (60,0.4)    {\textbf{B}: 40 min};
-    \node at (102.5,0.4) {\textbf{C}: 45 min};
-    \node at (137.5,0.4) {\textbf{D}};
+    \draw[white, line width=1pt] (20,0) -- (20,0.8) (60,0) -- (60,0.8)
+      (115,0) -- (115,0.8) (150,0) -- (150,0.8);
+    \node at (10,0.4)    {\textbf{A}};
+    \node at (40,0.4)    {\textbf{B}: 40 min};
+    \node at (87.5,0.4)  {\textbf{C}: 55 min};
+    \node at (132.5,0.4) {\textbf{D}: 35 min};
     \node at (165,0.4)   {check};
-    \foreach \t in {0,20,40,80,125,150} {
+    \foreach \t in {0,20,60,115,150} {
       \draw[coolgray] (\t,0) -- (\t,-0.12);
       \node[below, text=coolgray] at (\t,-0.1) {\t};
     }
@@ -56,14 +54,13 @@
     \toprule
     \textbf{Part} & \textbf{Work} & \textbf{Time} \\
     \midrule
-    Quiz & The quiz of Week 2 (Days 6 to 10) & 20 min \\
     A & Network tools: find the devices, measure the throughput & 20 min \\
     B & RTSP server: publish the camera with MediaMTX, open the stream
       & 40 min \\
     C & Inference on the stream: the detector, the latency, two settings
-      & 45 min \\
+      & 55 min \\
     D & Microcontroller camera: an MJPEG stream of the XIAO, a comparison
-      & 25 min \\
+      & 35 min \\
     \midrule
     \multicolumn{2}{@{}l}{Check by the instructor} & 30 min \\
     \bottomrule

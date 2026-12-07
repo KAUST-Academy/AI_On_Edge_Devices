@@ -10,16 +10,15 @@ Kit as MJPEG and compare the two streams.
 and the file `report.md` with the network values, the latency for two stream
 settings, the values of the XIAO stream, and the Decision Log.
 
-**Time.** The quiz of Week 2 (20 minutes), then 130 minutes of work, then 30
-minutes for the check by the instructor.
+**Time.** 150 minutes of work, then 30 minutes for the check by the
+instructor.
 
 | Part | Content | Time |
 |---|---|---|
-| Quiz | The quiz of Week 2 (Days 6 to 10) | 20 min |
 | A | Network tools: find the devices, measure the throughput | 20 min |
 | B | RTSP server: publish the camera with MediaMTX, open the stream | 40 min |
-| C | Inference on the stream: the detector, the latency, two settings | 45 min |
-| D | Microcontroller camera: an MJPEG stream of the XIAO, a comparison | 25 min |
+| C | Inference on the stream: the detector, the latency, two settings | 55 min |
+| D | Microcontroller camera: an MJPEG stream of the XIAO, a comparison | 35 min |
 
 ## Hardware
 
@@ -73,10 +72,6 @@ the images of the clock as `latency_<label>_NN.png`. Git ignores these files.
 ## Steps
 
 Write each result in `report.md` when you get it.
-
-### Quiz (20 min)
-
-The instructor gives the quiz of Week 2. It covers Days 6 to 10.
 
 ### Part A: network tools (20 min)
 
@@ -174,7 +169,7 @@ The instructor gives the quiz of Week 2. It covers Days 6 to 10.
    and at the end one line that starts with `RESULT`. With no model, the
    two rates must be almost the same.
 
-### Part C: inference on the stream (45 min)
+### Part C: inference on the stream (55 min)
 
 1. **The detector (10 min).** Run the pre-trained model and your model of
    Day 8:
@@ -190,7 +185,7 @@ The instructor gives the quiz of Week 2. It covers Days 6 to 10.
    of the detector in ms) and `objects`. Write the processed frame rate,
    the skipped frames each second, and the model time.
 
-2. **Latency of setting 1 (15 min).** Run the clock, first with no model,
+2. **Latency of setting 1 (20 min).** Run the clock, first with no model,
    then with the detector:
 
    ```bash
@@ -206,7 +201,7 @@ The instructor gives the quiz of Week 2. It covers Days 6 to 10.
    stream. The difference is the end-to-end latency. Write the 10 values,
    the median, the minimum, and the maximum.
 
-3. **Setting 2 (15 min).** Stop MediaMTX with `Ctrl-C`. In
+3. **Setting 2 (20 min).** Stop MediaMTX with `Ctrl-C`. In
    `~/mediamtx/mediamtx_cam.yml`, set `rpiCameraWidth: 640`,
    `rpiCameraHeight: 480`, and `rpiCameraBitrate: 500000`. Start MediaMTX
    again. Repeat step 2 with the detector and `--label sd_yolo`.
@@ -222,19 +217,19 @@ The instructor gives the quiz of Week 2. It covers Days 6 to 10.
    the live stream. Write the value after 30 s. Then restore the settings:
    `cp mediamtx_cam.yml.orig mediamtx_cam.yml`, and start MediaMTX again.
 
-### Part D: microcontroller camera (25 min)
+### Part D: microcontroller camera (35 min)
 
-1. **Upload the sketch (8 min).** In the Arduino IDE, open
+1. **Upload the sketch (10 min).** In the Arduino IDE, open
    `sketches/xiao_mjpeg_stream/xiao_mjpeg_stream.ino`. Write the Wi-Fi
    password of the lab in `WIFI_PASSWORD`. Select the board
    `XIAO_ESP32S3` and `Tools > PSRAM > OPI PSRAM`. Upload. The Serial
    Monitor (115200 baud) prints the address, for example
    `Camera Stream Ready! Go to: http://192.168.8.163/`.
 
-2. **See the stream (2 min).** Open the address in a browser. Close the
+2. **See the stream (5 min).** Open the address in a browser. Close the
    browser tab again: the sketch serves one reader at a time.
 
-3. **Task D1 and the bit rate (7 min).** Open `mjpeg_rate.py`. Complete
+3. **Task D1 and the bit rate (10 min).** Open `mjpeg_rate.py`. Complete
    the function `stream_stats`. Then run:
 
    ```bash
@@ -245,7 +240,7 @@ The instructor gives the quiz of Week 2. It covers Days 6 to 10.
    `RESULT ... fps=... mean_kb=... mbit_s=...`. Compare with the line of the
    Serial Monitor (`sent ... frames in 5 s`).
 
-4. **Detector and latency (8 min).** Point the XIAO camera at the clock:
+4. **Detector and latency (10 min).** Point the XIAO camera at the clock:
 
    ```bash
    $PY stream_detect.py http://192.168.8.163/ --clock --label xiao_yolo \

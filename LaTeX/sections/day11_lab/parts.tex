@@ -99,7 +99,7 @@ RESULT label=run url=rtsp://pi-NN.local:8554/cam reader=newest ...
 \end{frame}
 
 % ------------------------------------------------------------------- Part C
-\begin{frame}[fragile]{Part C: the detector on the stream (45 min)}
+\begin{frame}[fragile]{Part C: the detector on the stream (55 min)}
   \small
   \renewcommand{\arraystretch}{1.08}
   \begingroup\centering
@@ -108,8 +108,8 @@ RESULT label=run url=rtsp://pi-NN.local:8554/cam reader=newest ...
     \textbf{Step} & \textbf{Work} & \textbf{Time} \\
     \midrule
     1 & The detector: \code{yolo11n.pt} and your Day 8 model & 10 min \\
-    2 & Latency of setting 1, with no model and with the detector & 15 min \\
-    3 & Setting 2: 640 $\times$ 480 at 0.5 Mbit/s & 15 min \\
+    2 & Latency of setting 1, with no model and with the detector & 20 min \\
+    3 & Setting 2: 640 $\times$ 480 at 0.5 Mbit/s & 20 min \\
     4 & The reader in order & 5 min \\
     \bottomrule
   \end{tabular}\par\endgroup
@@ -195,7 +195,7 @@ cp mediamtx_cam.yml.orig mediamtx_cam.yml    # then start MediaMTX again
 \end{frame}
 
 % ------------------------------------------------------------------- Part D
-\begin{frame}[fragile]{Part D: the XIAO camera (25 min)}
+\begin{frame}[fragile]{Part D: the XIAO camera (35 min)}
   \small
   \renewcommand{\arraystretch}{1.08}
   \begingroup\centering
@@ -203,10 +203,10 @@ cp mediamtx_cam.yml.orig mediamtx_cam.yml    # then start MediaMTX again
     \toprule
     \textbf{Step} & \textbf{Work} & \textbf{Time} \\
     \midrule
-    1 & Upload \code{sketches/xiao\_mjpeg\_stream} & 8 min \\
-    2 & See the stream in a browser & 2 min \\
-    3 & Task D1 in \code{mjpeg\_rate.py}, then the bit rate & 7 min \\
-    4 & The detector and the latency on the XIAO stream & 8 min \\
+    1 & Upload \code{sketches/xiao\_mjpeg\_stream} & 10 min \\
+    2 & See the stream in a browser & 5 min \\
+    3 & Task D1 in \code{mjpeg\_rate.py}, then the bit rate & 10 min \\
+    4 & The detector and the latency on the XIAO stream & 10 min \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.3em
