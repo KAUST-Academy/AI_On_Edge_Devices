@@ -1,9 +1,10 @@
 % Part 3 of Day 12: Edge-to-cloud design.
 %
-% Topics of the syllabus: send results and not raw data; how often to send
+% Topics of the syllabus: send results and not raw data (Day 11, Part 3 owns
+% the video case; this part gives the keyword fleet); how often to send
 % telemetry; offline buffers and lost connections; time synchronization;
-% device identity. Exercise: calculate the data volume of raw video and of
-% detection results for one day.
+% device identity. Exercise: calculate the data of a mixed fleet for one
+% day.
 %
 % The numbers of this part have four origins. Each frame says so in its
 % source line.
@@ -11,8 +12,7 @@
 %    (calculations), five reporting rules on a synthetic temperature of one
 %    day (seed 0), a cloud outage of 60 s with two Mosquitto 2.0.11 brokers
 %    on one computer, and ten SNTP requests from the same machine.
-% 2. Day 11 measurements: the bit rates of MJPEG and H.264 (1280 x 720,
-%    moving camera). Day 5: one keyword window each 0.5 s.
+% 2. Day 5: one keyword window each 0.5 s.
 % 3. The Mosquitto 2.0.11 manual, RFC 5905 (NTP version 4), the Raspberry Pi
 %    documentation (the RTC of the Raspberry Pi 5).
 % 4. Example values of this course (50 keyword events in one day, a clock
@@ -20,55 +20,14 @@
 % 1 GB = 10^9 bytes and 1 MB = 10^6 bytes in this part, as for a bit rate.
 
 \theorypart{Edge-to-cloud design}%
-  {calculate the data of video and of detections for one day}
-
-% ------------------------------------------------------------------ results
-\begin{frame}{Send results, not raw data}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\scriptsize, x=0.75cm]
-    \foreach \y/\n/\l/\v/\c in {
-        0/raw/{Raw video}/{331.8 Mbit/s}/cardinalred!45,
-        -0.55/mjpeg/{MJPEG}/{11.1 Mbit/s}/cardinalred!30,
-        -1.1/h264/{H.264}/{2.62 Mbit/s}/cardinalred!20,
-        -1.65/det/{Detections, 10 each s}/{13.1 kbit/s}/darkcyan!30,
-        -2.2/cnt/{Count, 1 each min}/{15.9 bit/s}/darkcyan!20} {
-      \node[anchor=east] at (0,\y) {\l};
-    }
-    \fill[cardinalred!45] (0,-0.17) rectangle (8.521,0.17);
-    \fill[cardinalred!30] (0,-0.72) rectangle (7.045,-0.38);
-    \fill[cardinalred!20] (0,-1.27) rectangle (6.418,-0.93);
-    \fill[darkcyan!30] (0,-1.82) rectangle (4.118,-1.48);
-    \fill[darkcyan!20] (0,-2.37) rectangle (1.200,-2.03);
-    \node[anchor=west] at (8.521,0) {331.8 Mbit/s};
-    \node[anchor=west] at (7.045,-0.55) {11.1 Mbit/s};
-    \node[anchor=west] at (6.418,-1.1) {2.62 Mbit/s};
-    \node[anchor=west] at (4.118,-1.65) {13.1 kbit/s};
-    \node[anchor=west] at (1.200,-2.2) {15.9 bit/s};
-    \draw[coolgray] (0,-2.55) -- (9,-2.55);
-    \foreach \x/\t in {0/1, 3/{10\textsuperscript{3}}, 6/{10\textsuperscript{6}},
-                       9/{10\textsuperscript{9}}} {
-      \draw[coolgray] (\x,-2.55) -- (\x,-2.63) node[below] {\t};
-    }
-    \node[coolgray, anchor=west] at (9.5,-2.55) {bit/s};
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.3em
-  \small
-  \begin{itemize}
-    \item One camera, 1280 $\times$ 720 at 30 frames each second. Each step
-          on the device makes the data smaller. The scale is logarithmic.
-    \item The detection messages need 200 times fewer bits than the H.264
-          stream. No image leaves the device: this also protects privacy.
-    \item The cost: the server cannot look at the video again. Keep a short
-          ring buffer of images on the device, and send a sample when a
-          person must check a result.
-  \end{itemize}
-  \source{MJPEG and H.264: Day 11 measurements. Messages: calculation of
-    this course\\ (164 bytes for each detection message, 119 bytes for each
-    count, with IP and TCP).}
-\end{frame}
+  {calculate the data of a mixed fleet for one day}
 
 % ------------------------------------------------------------------ audio
 \begin{frame}{One day of the keyword model}
+  \small
+  Day 11, Part 3 showed it for video: send results, not raw data. Here is
+  the same rule for the XIAO.
+  \vskip 0.3em
   \footnotesize
   \renewcommand{\arraystretch}{1.18}
   \begin{tabular}{@{}L{4.4cm}rrr@{}}
@@ -616,46 +575,52 @@ pattern readwrite edgeai/%u/#
 \end{frame}
 
 % -------------------------------------------------------------------- exercise
-\exerciseframe{the data of one camera for a day}{%
+\exerciseframe{the data of a mixed fleet for one day}{%
   \small
-  A camera node on a Raspberry Pi runs a person detector at 10 frames each
-  second. Calculate the data that it sends in one day (86\,400 s) for each
-  design:
+  A building has 20 keyword nodes (XIAO) and 2 camera nodes (Raspberry Pi
+  with a person detector at 10 frames each second). Calculate the data that
+  the fleet sends in one day (86\,400 s) for each design:
   \begin{enumerate}
-    \item The H.264 video stream at 2 Mbit/s.
-    \item One result message for each processed frame. One message is 150
-          bytes with all headers.
-    \item One message only when the number of persons changes: 200 changes
-          in one day, 150 bytes each.
+    \item Each XIAO sends one result for each window (one each 0.5 s, 121
+          bytes). Each camera sends one result for each frame (150 bytes).
+    \item Each XIAO sends only its keyword events: 50 in one day. Each
+          camera sends only the changes of the person count: 200 in one day.
+    \item Design 2, plus one summary of 120 bytes each minute from each
+          node.
   \end{enumerate}
-  Give each result in bytes, and the ratio of design 1 to designs 2 and 3.
-  Which design would you select for a dashboard of the people in a room?
+  Give each result in bytes. Which node type sends the most in design 1?
+  What sets the cost in design 3? Which design do you select for a
+  dashboard?
   \vskip 0.3em
-  Use 1 GB = 10\textsuperscript{9}
-  bytes.
+  Use 1 MB = 10\textsuperscript{6} bytes.
 }
 
-\begin{frame}{Answer: the data of one camera for a day}
+\begin{frame}{Answer: the data of a mixed fleet for one day}
   \footnotesize
-  \renewcommand{\arraystretch}{1.2}
+  \renewcommand{\arraystretch}{1.15}
   \begingroup\centering
-  \begin{tabular}{@{}L{3.0cm}L{4.4cm}r@{}}
+  \begin{tabular}{@{}L{2.2cm}L{5.4cm}r@{}}
     \toprule
     \textbf{Design} & \textbf{Calculation} & \textbf{One day} \\
     \midrule
-    1. H.264 video & 2\,000\,000 / 8 $\times$ 86\,400 & 21.6 GB \\
-    2. A result each frame & 10 $\times$ 150 $\times$ 86\,400 & 129.6 MB \\
-    3. Only the changes & 200 $\times$ 150 & 30 kB \\
+    1. Each window, each frame & XIAO: $20 \times 172\,800 \times 121$;
+      cameras: $2 \times 864\,000 \times 150$ & 677.4 MB \\
+    2. Only the events & XIAO: $20 \times 50 \times 121$; cameras:
+      $2 \times 200 \times 150$ & 181.0 kB \\
+    3. Events and summaries & design 2, plus $22 \times 1440 \times 120$
+      & 3.98 MB \\
     \bottomrule
   \end{tabular}\par\endgroup
-  \vskip 0.5em
+  \vskip 0.4em
   \small
   \begin{itemize}
-    \item Design 1 sends 167 times the data of design 2, and 720\,000 times
-          the data of design 3.
-    \item For a dashboard of the people in a room, design 3 is enough: add a
-          heartbeat, so the dashboard knows that the node is alive.
-    \item Keep design 2 for a short test, and a few images for a check by a
-          person. The video stays on the node.
+    \item Design 1: the 20 small XIAO nodes send 418.2 MB, more than the two
+          cameras (259.2 MB). Many small messages add up.
+    \item Design 1 sends 3742 times the data of design 2, and 170 times the
+          data of design 3.
+    \item In design 3, the summaries are 3.80 MB of 3.98 MB. The rate of
+          the summaries now sets the cost: one each 5 minutes gives 0.94 MB.
+    \item For a dashboard, design 3 is the choice: the summaries show that
+          each node is alive.
   \end{itemize}
 \end{frame}

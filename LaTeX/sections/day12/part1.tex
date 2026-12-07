@@ -1,6 +1,6 @@
 % Part 1 of Day 12: Local decision-making.
 %
-% Topics of the syllabus: hybrid architecture patterns; which decisions must
+% Topics of the syllabus: hierarchical processing (the hybrid patterns of Day 1); which decisions must
 % stay local; rules, state machines, hysteresis; safe behaviour when a part
 % fails. Exercise: write the state machine for a door monitor with two
 % sensors.
@@ -10,8 +10,7 @@
 % 1. A simulation of this course. The signals are
 %    synthetic: no sensor and no model made them. The plots use the stored
 %    values (seed 0); the table of the rules uses the mean of 100 seeds.
-% 2. The textbook (hybrid patterns), the kit lab (the cascade of a voice
-%    assistant), and the ESP32-S3 data sheet (watchdog timers).
+% 2. The ESP32-S3 data sheet (watchdog timers).
 % 3. Values of Day 11 (the round trip to a server on the internet, the
 %    resend time of TCP on Linux).
 
@@ -49,41 +48,6 @@
   \keypoint{A good model with a bad decision layer gives a bad system.}
 \end{frame}
 
-% ------------------------------------------------------------------ patterns
-\begin{frame}{Hybrid architecture patterns}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.18}
-  \setlength{\tabcolsep}{4pt}
-  \begingroup\centering
-  \begin{tabular}{@{}L{0.19\textwidth}L{0.23\textwidth}L{0.25\textwidth}L{0.24\textwidth}@{}}
-    \toprule
-    \textbf{Pattern} & \textbf{Trade-off} & \textbf{Choose when} &
-      \textbf{In this course} \\
-    \midrule
-    Train-serve split & Training cost against inference latency &
-      Training needs scale that inference does not need & Train on a
-      laptop, run on the XIAO (Days 3 to 5) \\
-    Hierarchical processing & Local autonomy against global optimization &
-      The data is more than the link carries; decisions on several time
-      scales & XIAO, then Raspberry Pi, then a central computer (this
-      lab) \\
-    Progressive deployment & Model quality against deployment reach & The
-      same model at several capability levels & One detector in
-      \code{float32} and \code{int8} (Day 8) \\
-    \bottomrule
-  \end{tabular}\par\endgroup
-  \vskip 0.5em
-  \small
-  \begin{itemize}
-    \item A hybrid system puts each stage on the tier where it meets its
-          limits best: the time, the energy, the memory, or the data.
-    \item The tiers must agree on the model version, the features, and the
-          pre-processing. Else the same input gives two answers.
-  \end{itemize}
-  \source{\emph{Machine Learning Systems}, Volume I, chapter ``ML
-    Systems'', section ``Hybrid Architectures''.}
-\end{frame}
-
 % ------------------------------------------------------------------ hierarchy
 \begin{frame}{Decisions on three time scales}
   \begingroup\centering
@@ -108,6 +72,9 @@
   \vskip 0.5em
   \small
   \begin{itemize}
+    \item Day 1, Part 3 gave three hybrid patterns. Today is hierarchical
+          processing. The cascade of Day 5 is its first step: the XIAO
+          wakes the Raspberry Pi.
     \item Each tier decides what it can decide alone, and sends less data
           upward: a class, not the audio; a count, not the classes.
     \item A higher tier changes the rules of a lower tier: a threshold, a
@@ -115,38 +82,6 @@
     \item When the link to a higher tier fails, the lower tiers continue.
           This is the lab of today.
   \end{itemize}
-\end{frame}
-
-% ------------------------------------------------------------------ cascade
-\begin{frame}{A cascade: a small model wakes a large one}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\scriptsize, >=stealth,
-      st/.style={draw=coolgray, rounded corners=2pt, align=center,
-                 text width=2.3cm, minimum height=1.0cm}]
-    \node[st, fill=boxgray] (mic) at (0,0) {Microphone\\ always on};
-    \node[st, fill=cardinalred!12] (s1) at (3.2,0) {\textbf{Stage 1}\\
-      keyword model on a small processor};
-    \node[st, fill=darkcyan!15] (s2) at (7.0,0) {\textbf{Stage 2}\\ large
-      model, only after the keyword};
-    \draw[->] (mic) -- (s1);
-    \draw[->] (s1) -- node[above] {keyword} (s2);
-    \draw[->, coolgray] (s1) -- ++(0,-1.0) node[below] {no keyword: nothing
-      leaves the device};
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.4em
-  \small
-  \begin{itemize}
-    \item A voice assistant listens all the time with a keyword model on a
-          small processor. Only after the keyword does it send the audio
-          to a large model.
-    \item The small stage runs all the time, so it must use little energy.
-          The large stage runs seldom, so it can be slow and expensive.
-    \item The first stage also protects privacy: most audio never leaves
-          the device.
-    \item Errors of stage 1 set the behaviour: a missed keyword ignores the
-          user; a false keyword sends audio for nothing.
-  \end{itemize}
-  \source{Kit lab ``Keyword Spotting'' of \emph{Machine Learning Systems}.}
 \end{frame}
 
 % ------------------------------------------------------------------ local
@@ -381,7 +316,9 @@ def decide(scores):                   # scores: {"person": 0.62, ...}
   \vskip 0.3em
   \small
   \begin{itemize}
-    \item A ``person'' score, 10 windows each second. A person is present
+    \item Day 5 met the same noise in the keyword stream, and used the mean
+          of $N$ windows. Here: a ``person'' score, 10 windows each second.
+          A person is present
           from 20 s to 35 s. With no person, 6 single windows have a false
           high score.
     \item The bars show when a rule says ``person''. The rule on one
@@ -416,12 +353,44 @@ def decide(scores):                   # scores: {"person": 0.62, ...}
     \item Hysteresis alone cuts the switch-on events inside the event from
           7.51 to 2.39. It does not stop a single false window: such a
           window is above both thresholds.
-    \item A filter in time (the mean of 3, or 3 of 5) stops single false
-          windows. ``3 of 5'' had no false switch-on in 100 runs, for a
+    \item A filter in time (the mean of 3, as the mean of $N$ windows of
+          Day 5, or 3 of 5) stops single false windows. ``3 of 5'' had no false switch-on in 100 runs, for a
           delay of about 0.2 s.
   \end{itemize}
   \keypoint{Filter the scores in time, and use two thresholds. A delay of
     some windows is the price.}
+\end{frame}
+
+% ------------------------------------------------------------------ two tiers
+\begin{frame}{Two tiers, two filters in the lab}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=2.35cm, minimum height=1.1cm}]
+    \node[st, fill=cardinalred!12] (x) at (0,0) {\textbf{XIAO}\\ mean of $N$
+      windows, threshold, suppression (Day 5)};
+    \node[st] (b) at (3.6,0) {\textbf{MQTT}\\ one message for each
+      event};
+    \node[st, fill=darkcyan!15] (p) at (7.2,0) {\textbf{Raspberry Pi}\\
+      score threshold, states, timer};
+    \draw[->] (x) -- (b); \draw[->] (b) -- (p);
+    \draw[->, darkcyan] (p.south) -- ++(0,-0.45) -| node[pos=0.25, below]
+      {\texttt{led=1} or \texttt{led=0}} (x.south);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.9em
+  \small
+  \begin{itemize}
+    \item The XIAO filters each window in time, as in the Day 5 lab. It
+          sends events, not the 2 results of each second.
+    \item The Raspberry Pi applies a second threshold on the score of the
+          event, and the state machine with its timer.
+    \item The threshold of the Raspberry Pi is a setting of a program
+          (\code{--threshold}). You change it with no new firmware: the
+          higher tier changes a rule of the lower tier.
+    \item The state FAULT comes from the last will of the XIAO (Part 2), not
+          from a score.
+  \end{itemize}
+  \keypoint{Filter where the data is, and decide where the context is.}
 \end{frame}
 
 % ------------------------------------------------------------------ state machine
@@ -484,6 +453,38 @@ def step(person, now):                  # called for each new window
     \item Use a monotonic clock (\code{time.monotonic()}, \code{millis()}).
           The clock of the day can jump.
   \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ rule order
+\begin{frame}{The order of the rules decides}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begingroup\centering
+  \begin{tabular}{@{}rL{0.44\textwidth}L{0.40\textwidth}@{}}
+    \toprule
+    & \textbf{Rule of the lab program} & \textbf{Why at this place} \\
+    \midrule
+    1 & Status ``offline'' gives FAULT, from each state
+      & A lost device wins over each score \\
+    2 & In FAULT, only ``online'' gives OFF
+      & Old events must not switch the light \\
+    3 & A score below the threshold changes nothing & Filter first \\
+    4 & ``yes'' gives ON, ``no'' gives OFF & The action \\
+    5 & In ON, no ``yes'' for 60 s gives OFF & The timer \\
+    6 & Each other event changes nothing & Each pair has an answer \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item Test: state ON and the event ``offline''. Rule 1 gives FAULT. With
+          rule 4 first, a late ``yes'' could keep the light on with no
+          device.
+    \item Each rule is one row of the test table of this part. The lab
+          program checks 12 such rows at its start.
+  \end{itemize}
+  \keypoint{Write the rules as an ordered list. The first rule that matches
+    gives the next state.}
 \end{frame}
 
 % ------------------------------------------------------------------ failures
