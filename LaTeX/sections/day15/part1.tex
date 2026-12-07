@@ -252,8 +252,7 @@
     \item Fused operators, a good memory layout, and SIMD kernels make the
           difference (Day 7, Part 3).
   \end{itemize}
-  \source{Day 7, Part 2 (x86 processor with AVX2, median of 50 runs). The
-    values say nothing about a board.}
+  \source{Day 7, Part 2 (x86 processor with AVX2, median of 50 runs).}
 \end{frame}
 
 % ------------------------------------------------------------------ resolution
@@ -526,7 +525,7 @@
     change the decision.
   \end{block}
   \vskip 0.4em
-  \begin{exampleblock}{Example from Day 14, Part 3}
+  \begin{exampleblock}{Example from Day 14, Part 2}
     \small
     We use a window of 2 s. The window is 2.0 s of the alarm budget of
     2.6 s, against the requirement of 3.0 s. A window of 1 s would leave
@@ -623,8 +622,8 @@
     \item Write the value that would change your decision.
   \end{enumerate}
   \vskip 0.4em
-  Use the form of the Decision Log. You have 10 minutes. Two teams read
-  their answer to the class.}
+  Use the form of the Decision Log. Two teams read their answer to the
+  class.}
 
 \answerframe{One trade-off of your capstone}{%
   \small
@@ -634,7 +633,8 @@
           the Wi-Fi link that the dashboard needs.
     \item \textbf{Number}: the mean current of the XIAO, measured with a
           USB power meter for 10 minutes in each mode. The budget says at
-          least 167.2 mW with Wi-Fi connected (at most 22 h on 1000 mAh) and
+          least 167.2 mW with Wi-Fi connected (at most 22 h on 1000 mAh,
+          a weak point of Day 14, Part 2) and
           24.2 mW with light sleep and Wi-Fi each hour (6.4 days).
     \item \textbf{Change}: if the measured mean is below 5.1 mW, a battery
           of 1000 mAh lasts 30 days and the cable is not necessary.
