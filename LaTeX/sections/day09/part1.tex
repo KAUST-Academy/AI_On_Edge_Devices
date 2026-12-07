@@ -491,57 +491,6 @@
     Label errors: Northcutt, Athalye, and Mueller, 2021.}
 \end{frame}
 
-% ------------------------------------------------------------------- window
-\begin{frame}{What is in the timed window?}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\scriptsize, >={Stealth[length=4pt]},
-      b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
-                minimum width=1.7cm, minimum height=0.8cm, align=center}]
-    \node[b] (a) at (0,0)    {Capture};
-    \node[b] (b) at (2.05,0) {Pre-process};
-    \node[b, draw=darkcyan, minimum width=2.3cm] (c) at (4.45,0) {};
-    \node[b] (d) at (6.85,0) {Post-process};
-    \node[b] (e) at (8.9,0)  {Output};
-    \foreach \a/\b in {a/b, b/c, c/d, d/e} { \draw[->] (\a) -- (\b); }
-    \node[draw=cardinalred, fill=white, minimum width=0.55cm,
-          minimum height=0.45cm, inner sep=1pt] at (3.8,0) {op};
-    \node at (4.8,0) {Model};
-    \draw[cardinalred, thick] (3.53,-0.62) -- (3.53,-0.75) -- (4.07,-0.75)
-      -- (4.07,-0.62);
-    \node[cardinalred, below] at (3.8,-0.75) {micro: one operator};
-    \draw[darkcyan, thick] (3.3,0.6) -- (3.3,0.75) -- (5.6,0.75)
-      -- (5.6,0.6);
-    \node[darkcyan, above] at (4.45,0.75) {macro: the model};
-    \draw[treegreen, thick] (-0.85,-1.3) -- (-0.85,-1.45) -- (9.75,-1.45)
-      -- (9.75,-1.3);
-    \node[treegreen!60!black, below] at (4.45,-1.45)
-      {end to end: the application};
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.2em
-  \small
-  \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.47\textwidth}rrr@{}}
-    \toprule
-    \textbf{YOLO detector: time of one frame} & \textbf{Model}
-    & \textbf{All steps} & \textbf{Part} \\
-    \midrule
-    x86 processor, 640 pixels (Day 8)          & 49.27 ms & 52.75 ms
-        & 93 percent \\
-    Raspberry Pi Zero 2 W, 320 pixels          & 519.3 ms & 1263.6 ms
-        & 41 percent \\
-    \bottomrule
-  \end{tabular}
-  \vskip 0.3em
-  \begin{itemize}
-    \item The window of MLPerf Tiny is the model. The user of a product
-          waits for all steps.
-  \end{itemize}
-  \keypoint{Name the window with each time: ``model only'' or ``end to
-    end''.}
-  \source{x86: an experiment of this course.\\
-    Raspberry Pi Zero 2 W: \emph{Edge AI Engineering}.}
-\end{frame}
-
 % -------------------------------------------------------------------- suites
 \begin{frame}{Why a standard benchmark suite}
   \begin{columns}[T]

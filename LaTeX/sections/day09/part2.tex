@@ -417,13 +417,12 @@ pipeline_ms.append((t3 - t0) / 1e6)
 \end{lstlisting}
   \small
   \begin{itemize}
-    \item Two windows in one loop. \code{model\_ms} compares runtimes,
-          precisions, and thread counts. \code{pipeline\_ms} is the time
-          that the user waits.
-    \item The frame rate of a product is 1000 divided by the pipeline time,
-          not by the model time.
-    \item MLPerf Tiny reports the model only. The lab of Day 8 reported the
-          pipeline. The lab of today reports the model.
+    \item \code{model\_ms} compares runtimes and precisions.
+          \code{pipeline\_ms} is the time that the user waits: the frame
+          rate is 1000 divided by it.
+    \item Three windows: one operator (micro), the model (macro), the
+          application (end to end). MLPerf Tiny (Part 1) and the lab of
+          today report the model. The lab of Day 8 reported the pipeline.
   \end{itemize}
   \keypoint{Give each time the name of its window. A comparison of a model
     time with a pipeline time is not valid.}
@@ -479,8 +478,9 @@ pipeline_ms.append((t3 - t0) / 1e6)
   \vskip 0.3em
   \small
   \begin{itemize}
-    \item The warm run of the last table: the model has 519.3 ms of
-          1263.6 ms. This is 41 percent.
+    \item The warm run of the Raspberry Pi Zero 2 W in the table of Day 8,
+          Part 3 (``The time of each step: two devices''): the model has
+          41 percent of the pipeline.
     \item A model that is 2 times as fast makes the pipeline 1.26 times as
           fast. A model with no time at all gives 1.70 times: this is the
           limit.

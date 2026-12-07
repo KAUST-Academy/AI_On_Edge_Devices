@@ -717,22 +717,22 @@ vcgencmd get_throttled                      # throttled=0x0
     more: the boundary and the instrument.}
 \end{frame}
 
-% ----------------------------------------------------------------------- lab
-\begin{frame}{In the lab: one report for two boards}
+\begin{frame}{What the lab measures and why}
   \small
   \renewcommand{\arraystretch}{1.2}
   \begingroup\centering
-  \begin{tabular}{@{}lL{0.50\textwidth}L{0.24\textwidth}@{}}
+  \begin{tabular}{@{}L{0.50\textwidth}L{0.40\textwidth}@{}}
     \toprule
-    \textbf{Part} & \textbf{You do} & \textbf{From the lecture} \\
+    \textbf{You measure} & \textbf{Why: the frames of the lecture} \\
     \midrule
-    A & Write the protocol and your predictions            & Parts 1 and 2 \\
-    B & Four models on the kit: latency, flash, and arena  & Part 2 \\
-    C & The same models, MobileNetV2, and your detector on the
-        Raspberry Pi, and a run of 3 minutes with the temperature
-                                                            & Parts 2 and 3 \\
-    D & Energy for one inference, a battery estimate, and the report
-                                                            & Part 3 \\
+    Your protocol and your predictions, before the first run
+      & The protocol of Part 2 \\
+    Latency, flash, and arena of four models on the kit & The metrics
+      of Part 1 \\
+    The same models on the Raspberry Pi, and a run of 3 minutes with the
+    temperature & Warm-up, variance, and heat \\
+    Energy for one inference, and a battery estimate & Power and energy
+      of this part \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.5em
