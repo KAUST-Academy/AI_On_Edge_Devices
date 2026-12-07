@@ -12,7 +12,7 @@ each day. The checklists come from the preparation notes of the syllabus
 |---|---|
 | Theory deck and lab deck of day `NN` | `Lectures/DayNN_Theory.pdf`, `Lectures/DayNN_Lab.pdf` |
 | Sources of the decks | `LaTeX/DayNN_Theory.tex`, `LaTeX/DayNN_Lab.tex`, `LaTeX/sections/` |
-| Lab of day `NN` | `Labs/dayNN/`: `README.md`, `report.md`, the code, `solutions/`, `TEST_NOTES.md` |
+| Lab of day `NN` | `Labs/dayNN/`: `README.md`, `report.md`, the code, `solutions/` |
 | Hardware preparation | `Labs/hardware/HW-01/` to `Labs/hardware/HW-10/`. Index: `Labs/hardware/README.md`. |
 | Setup of a lab computer | `Labs/SETUP.md` |
 | Software versions | `Labs/VERSIONS.md` |
@@ -148,10 +148,10 @@ Write the name `pi-NN` on each card.
 
 - [ ] Run each `Labs/hardware/HW-nn/README.md`, section "Test steps for the
       instructor", on one kit and on one Raspberry Pi.
-- [ ] Run each lab one time with the checklist of its `TEST_NOTES.md`.
-      Record the time of each part and the measured numbers.
-- [ ] Do the steps "After the test" of each `TEST_NOTES.md`: write the
-      measured numbers in `solutions/report_example.md` and in the lab deck.
+- [ ] Run each lab one time. Record the time of each part and the measured
+      numbers.
+- [ ] Write the measured numbers in `solutions/report_example.md` and in the
+      lab deck.
 - [ ] Write the final tool versions in `Labs/VERSIONS.md`. Use the same
       versions for the complete course.
 
@@ -351,8 +351,7 @@ Lab:
 - This day uses no board. A group can use spare time to complete a hardware
   lab of Week 1.
 - The two budgets of the notebook are example budgets. Each model of this
-  lab fits the two real boards. `Labs/day06/TEST_NOTES.md` has more points
-  for the instructor.
+  lab fits the two real boards.
 
 Fallback:
 

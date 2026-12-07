@@ -47,7 +47,6 @@ Run all commands of this lab from the folder `Labs/day06/`.
 | `models/teacher.keras` | The trained teacher: 32, 64, and 128 filters, 93 962 parameters |
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/` | The notebook with all tasks complete and with its output, and an example report |
-| `TEST_NOTES.md` | The code status and the checklist for the instructor |
 
 The notebook writes the file `tradeoff.png` into this folder.
 

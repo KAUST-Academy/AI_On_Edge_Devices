@@ -52,7 +52,6 @@ Run all commands of this lab from the folder `Labs/day05/`.
 | `sketches/image_classifier/image_classifier.ino` | Part B. The sketch for the image model. It has no task. |
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/` | The complete file `postprocess.h` with its sketch, and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 ## Steps
 

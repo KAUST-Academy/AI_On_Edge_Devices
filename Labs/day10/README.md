@@ -56,7 +56,6 @@ number of your group.
 | `part_c/describe_image.py` | Part C, option 2. Image description with structured output. **Task C2** is in this file. |
 | `part_c/images/` | Part C, option 2. Five test images. `part_c/images/README.md` gives the source and the licence of each image. |
 | `solutions/` | The complete scripts and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 `measure_slm.py` adds its rows to the file `results.csv`. Git ignores this
 file.

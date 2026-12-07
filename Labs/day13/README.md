@@ -75,7 +75,6 @@ the largest box score of the frame, or 0 when the frame has no box above
 | `pi/alert.py` | Part D. One alert rule on the summaries. **Task D1** is in this file. |
 | `dashboard/dashboard.py`, `dashboard/index.html` | Part B. The live dashboard: the Python dashboard of HW-08 with eight charts and the state of the alert |
 | `solutions/` | The complete task files and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 The programs write into two folders that git ignores: `logs/` (the JSON log
 of the detector) and `dashboard/metrics_log/` (one CSV file each day).

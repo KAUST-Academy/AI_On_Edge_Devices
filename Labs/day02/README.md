@@ -71,7 +71,6 @@ On Windows, the command is `..\..\.venv\Scripts\activate`.
 | `host/make_fallback_dataset.py` | Makes the fallback dataset. Its signals are simulated. |
 | `sketches/imu_data_collection/` | Fallback for Part B: an Arduino sketch that sends the same lines |
 | `solutions/` | The complete version of each student file, and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 ## Steps
 

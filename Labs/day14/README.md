@@ -54,7 +54,6 @@ needs. A team is two lab groups (three or four students).
 | `review_sheet.md` | Part C. The sheet of the instructor. Read it to prepare. |
 | `solutions/proposal_example.md` | An example proposal (machine monitor, Example A of the brief) |
 | `solutions/report_example.md` | The example report that goes with it |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 ## Steps
 

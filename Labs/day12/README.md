@@ -76,7 +76,6 @@ of your router and your group. Run the laptop commands in the folder
 | `pi/link.sh` | Part D. Cuts and restores the link from the Raspberry Pi to the cloud broker |
 | `cloud_check.py` | Part D. Counts the messages of the group on the cloud broker. **Task D1** is in this file. |
 | `solutions/` | The complete task files and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 The lab also uses these files of other folders:
 
@@ -357,7 +356,7 @@ This lab adapts material from these sources:
 - The sketch `xiaoml-kit_kws_oled.ino` of "XIAO ESP32S3 Sense" by Marcelo
   Rovai (github.com/Mjrovai/XIAO-ESP32S3-Sense, Apache-2.0), based on the
   example "esp32_microphone" of Edge Impulse: the microphone code, through
-  the Day 5 sketch `kws_stream`. The changes are in `TEST_NOTES.md`.
+  the Day 5 sketch `kws_stream`.
 - Eclipse Mosquitto (mosquitto.org, EPL-2.0 or EDL-1.0): the broker and its
   command-line clients.
 - Eclipse Paho Python client (eclipse.dev/paho, EPL-2.0 or BSD-3-Clause):

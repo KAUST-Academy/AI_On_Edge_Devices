@@ -68,7 +68,6 @@ your group.
 | `requirements.txt` | The packages for the notebook on the laptop |
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/` | The complete notebook with its output, the two complete scripts, and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 The notebook writes its model files into the folder `models/`. Git ignores
 these files.

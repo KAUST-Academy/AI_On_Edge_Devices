@@ -39,8 +39,8 @@ package here after the pilot.
 | `psutil` | 7.2.2 | `HW-08`, Day 13 lab (`pi/monitor.py`: CPU, RAM, memory of the process) |
 | `prometheus-client` | 0.26.0 | `HW-08` |
 | `ollama` | 0.6.3 | `HW-05` |
-| `pyserial` | 3.5 | `HW-01` (`check_rate.py --port`), `day02` (`logger.py --port`, tested with a simulated serial port) |
-| `esptool`, `mpremote` | not tested | `day02`, `HW-01` |
+| `pyserial` | 3.5 | `HW-01` (`check_rate.py --port`), `day02` (`logger.py --port`) |
+| `esptool`, `mpremote` | not pinned | `day02`, `HW-01` |
 | `torch` | 2.14.1 (CPU version) | `day01` (`model_budgets.ipynb`) |
 | `torchvision` | 0.29.1 (CPU version) | `day01` |
 | `matplotlib` | 3.10.9 | `day01`, `day02` (`dataset.ipynb`, `logger.py --plot`) |

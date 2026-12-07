@@ -162,9 +162,6 @@ The latency table. Median latency in ms of the second run of `pi/bench.py`:
 | ONNX Runtime | `mnv2_dynamic.onnx` | `float32` | measure in the lab | | |
 | ONNX Runtime | `mnv2_int8.onnx` | `int8` | measure in the lab | | |
 
-`TEST_NOTES.md` has this table for an x86 CPU. Those values are not values
-of the board.
-
 | Item | Your result |
 |---|---|
 | Temperature at the start and at the end | measure in the lab |

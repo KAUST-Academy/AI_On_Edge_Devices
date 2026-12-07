@@ -71,7 +71,6 @@ needs only the CPU version. Install the CPU version first:
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/model_budgets.ipynb` | The notebook with all tasks complete and with its output. |
 | `solutions/report_example.md` | The parts of the report that need no board, complete. |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor. |
 
 Two tests use examples of the esp32 core. The Arduino IDE has them:
 `File` > `Examples` > `WiFi` > `WiFiScan` and

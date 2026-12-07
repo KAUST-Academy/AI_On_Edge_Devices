@@ -61,7 +61,7 @@ constexpr int kTimedRuns = TIMED_RUNS;
 constexpr int kMaxTimedRuns = 200;
 
 // Arena for each model, in bytes. The values are the arena use of a 32-bit
-// build on an x86 computer, plus a reserve. See TEST_NOTES.md.
+// build on an x86 computer, plus a reserve.
 const size_t kArenaBytes[kNumCases] = {
     32 * 1024,     // kws int8
     96 * 1024,     // kws float32

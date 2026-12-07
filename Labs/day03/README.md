@@ -58,7 +58,6 @@ Run all other commands of this lab from the folder `Labs/day03/`.
 | `host/tflite_to_header.py` | Converts a LiteRT file to a C array. The notebook uses it. |
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/` | The notebook with all tasks complete and with its output, the complete sketch, and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 ## Steps
 

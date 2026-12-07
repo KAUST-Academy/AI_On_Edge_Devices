@@ -33,7 +33,6 @@ python3 -m venv .venv
 | `NAME.ipynb` | The student notebook |
 | `sketches/NAME/NAME.ino` | The sketch for the board |
 | `solutions/` | The complete version of each student file |
-| `TEST_NOTES.md` | The test steps for the instructor |
 
 ## Steps
 

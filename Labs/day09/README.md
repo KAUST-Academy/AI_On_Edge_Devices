@@ -56,7 +56,6 @@ of your group.
 | `pi/make_report.py` | Part D. Makes the tables of the report. **Tasks D1 and D2** are in this file. |
 | `power.csv` | Part D. The power of each board. It has data sheet values at the start. |
 | `solutions/` | The complete files `bench_stats.h`, `pi/bench.py`, and `pi/make_report.py`, and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 The scripts write the files `results_pi.csv`, `sustain.csv`,
 `report_tables.md`, and the folder `raw/`. You make the file

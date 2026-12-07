@@ -44,7 +44,6 @@ files, so no audio library is needed.
 | `host/get_keywords.py` | Downloads the dataset and writes the clips as text files. |
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/` | The notebook with all four tasks complete and with its output, and an example report |
-| `TEST_NOTES.md` | The code status and the steps to run the lab |
 
 ## Steps
 

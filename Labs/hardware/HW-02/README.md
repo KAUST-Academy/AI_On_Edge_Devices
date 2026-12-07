@@ -86,8 +86,8 @@ Board: `esp32:esp32:XIAO_ESP32S3`, core 3.3.12, PSRAM disabled.
 - The sketches of `XIAOML_Kit_code/` include this library, for example
   `#include <XIAOML_Kit_Motion_Class_-_AD_inferencing.h>`. The name depends
   on the project name.
-- Only the Studio can make this library. A session cannot compile these
-  sketches with no project. Each lab writes this in its `TEST_NOTES.md`.
+- Only the Studio can make this library. The sketches compile only with
+  the library of a project.
 - The kit setup chapter warns: an esp32 core of version 3.x can fail with the
   deployment code of Edge Impulse. Then use the core 2.0.17. The instructor
   tests this in step 6 below.

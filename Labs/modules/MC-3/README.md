@@ -47,7 +47,6 @@ clips, so it needs no audio library.
 | `host/make_dataset.py` | Makes the fallback dataset in `fallback_data/`. |
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/` | The notebook with all four tasks complete and with its output, and an example report |
-| `TEST_NOTES.md` | The code status and the steps to run the lab |
 
 ## Steps
 

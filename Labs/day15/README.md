@@ -46,7 +46,6 @@ demonstrations on Day 14.
 | `feedback.md` | The course feedback form, with no name |
 | `schedule.py` | For the instructor: the order of the demonstrations |
 | `solutions/report_example.md` | An example report (machine monitor, Example A of the brief) |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 ## Steps
 

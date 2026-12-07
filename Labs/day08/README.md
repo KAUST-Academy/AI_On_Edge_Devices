@@ -76,7 +76,6 @@ your group.
 | `requirements.txt` | The packages for the laptop |
 | `report.md` | The report to hand in. Fill it during the lab. |
 | `solutions/` | The complete notebook with its output, the two complete scripts, and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 The lab makes the folders `data/`, `runs/`, and `images/`, and it writes the
 YOLO model files into the folder `models/`. Git ignores these files.
@@ -365,7 +364,7 @@ screen. Give the files to the scripts with the options `--model` and
 | `ERROR: the package picamera2 is not available` | The script does not run on the Raspberry Pi, or the environment cannot see the system packages | Run it on the Raspberry Pi. Tell the instructor if it fails there. |
 | The package prints `requirements: ... not found, attempting AutoUpdate` | A runtime package (`ncnn` or `ai-edge-litert`) is not in the environment | Let the package install it, or run `pip install ncnn ai-edge-litert` in the environment `~/yolo` |
 | The browser shows no page at `http://pi-NN.local:5000` | The application is not active, or the laptop is in a different network | Read the terminal of the application. Use the IP address of the board. |
-| The colours of the live image are wrong: a red object is blue | The camera gives a different order of the colours | Tell the instructor. `TEST_NOTES.md` gives the line to change in `pi/detector.py`. |
+| The colours of the live image are wrong: a red object is blue | The camera gives a different order of the colours | In `pi/detector.py`, change the camera format `"RGB888"` to `"BGR888"`. |
 | The live image has many wrong boxes | The image size of the command is not the image size of the file | Use the size of the file name: `cupbottle_320...` runs with 320. The scripts `pi/live_detect.py` and `pi/bench_detect.py` read the size from the name. |
 | `ERROR: the name of the model gives no image size` | The file name has no number such as `_320` | Give the option `--imgsz` |
 | The export stops with a message about `typing_extensions` or `jupyter_client` | The packages are not the versions of `requirements.txt` | Make a new environment and install only `requirements.txt` |

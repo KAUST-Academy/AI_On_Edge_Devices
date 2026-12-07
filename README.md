@@ -230,7 +230,6 @@ The instructor confirms the weights on Day 1.
 | [`Docs/instructor_guide.md`](Docs/instructor_guide.md) | The checklist before the course and the checklist for each day |
 | [`Docs/hardware.md`](Docs/hardware.md) | The hardware of one group, of the classroom, and of each backup module |
 | [`Labs/hardware/README.md`](Labs/hardware/README.md) | The preparation and the test steps of the boards, the router, and the microSD card |
-| `Labs/dayNN/TEST_NOTES.md` | The code status and the test checklist of each lab |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | The build script of the decks and the format of the commit messages |
 | [`LaTeX/templates/README.md`](LaTeX/templates/README.md) | The skeletons for a new deck |
 

@@ -58,7 +58,6 @@ commands in the folder `Labs/day11/`.
 | `mjpeg_rate.py` | Part D. Measures the frame rate, the JPEG size, and the bit rate of an MJPEG stream. **Task D1** is in this file. |
 | `sketches/xiao_mjpeg_stream/` | Part D. The sketch that sends the camera of the XIAO as MJPEG over HTTP |
 | `solutions/` | The complete scripts and an example report |
-| `TEST_NOTES.md` | The code status and the test steps for the instructor |
 
 The lab also uses these files of other folders:
 
@@ -323,8 +322,7 @@ This lab adapts material from these sources:
 
 - The sketch `Streeming_Video.ino` of "XIAO ESP32S3 Sense" by Marcelo Rovai
   (github.com/Mjrovai/XIAO-ESP32S3-Sense, Apache-2.0), based on the
-  ESP32-CAM project of Rui Santos: the MJPEG stream of the XIAO. The changes
-  are in `TEST_NOTES.md`.
+  ESP32-CAM project of Rui Santos: the MJPEG stream of the XIAO.
 - Chapter 3.4 of "XIAO: Big Power, Small Board" by Lei Feng and Marcelo
   Rovai (github.com/Mjrovai/XIAO_Big_Power_Small_Board-ebook, GPL-3.0): the
   network commands and `ping`.
