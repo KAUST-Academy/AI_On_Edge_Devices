@@ -175,7 +175,8 @@ Self-test:            PASS
     Arena   & \code{Arena used} of the Serial Monitor
             & The value, and your estimate of task 5 \\
     Latency & The columns \code{features\_us} and \code{invoke\_us}
-            & The median and the maximum of 20 lines \\
+            & The median and the maximum of 20 lines, after 5 lines of
+              warm-up \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.4em
@@ -185,6 +186,8 @@ class,probability,features_us,invoke_us,late_samples
 ...,...,...,...,...
 \end{lstlisting}
   \begin{itemize}
+    \item The timing protocol of the lecture: the board still on the
+          table, 5 lines of warm-up, then 20 lines.
     \item The sum of the two times must be below 20\,000 microseconds: one
           sample period.
     \item \code{late\_samples} counts the samples that the loop read too

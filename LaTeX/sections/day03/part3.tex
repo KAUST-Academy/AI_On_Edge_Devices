@@ -486,7 +486,7 @@ power = spectral_power(x)       # 16 values
 \end{frame}
 
 % ------------------------------------------------------------------ lab brief
-\begin{frame}{The lab: two paths to the same classifier}
+\begin{frame}{What the lab measures and why}
   \begingroup\centering
   \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=5pt]},
       b/.style={draw=coolgray, rounded corners=3pt, fill=boxgray,
@@ -505,14 +505,12 @@ power = spectral_power(x)       # 16 values
   \vskip 0.5em
   \small
   \begin{itemize}
-    \item \textbf{Part A:} calculate the features of your windows and train
-          a small classifier.
-    \item \textbf{Part B:} convert the model, write the inference code, and
-          show the class on the display.
-    \item \textbf{Part C:} measure the arena, the flash, and the latency,
-          with PSRAM and with no PSRAM.
-    \item \textbf{Part D:} train the same task in Edge Impulse Studio, and
-          compare the two results in one table.
+    \item You calculate the features of this part for your Day 2 windows.
+          The features decide the input size of the model.
+    \item You measure the flash, the arena, and the latency of your sketch
+          with the protocol of Part 2. These are the three budgets of Day 1.
+    \item You compare your numbers with the numbers of the path of Edge
+          Impulse in one table.
   \end{itemize}
   \keypoint{The two paths use the same data and the same type of features.
     The difference is who writes the code, and which kernels run.}

@@ -179,9 +179,12 @@ Write each result in `report.md` when you get it.
    `kTensorArenaSize` to the used value plus 256 bytes, upload, and check
    that the self-test passes.
 
-4. **Latency (6 min).** Copy 20 lines of the Serial Monitor. Write the
-   median and the maximum of `features_us` and of `invoke_us` in the
-   report, and the last value of `late_samples`. The sum of the two times
+4. **Latency (6 min).** Follow the timing protocol of Part 2 of the
+   lecture. Keep the board still on the table, so that each window is the
+   same type of input. Let 5 lines pass: they are the warm-up. Then copy
+   the next 20 lines of the Serial Monitor. Write the median and the
+   maximum of `features_us` and of `invoke_us` in the report, and the last
+   value of `late_samples`. The sum of the two times
    must be below 20 000 microseconds: one sample period.
 
 5. **With PSRAM (8 min).** Set `Tools` > `PSRAM` > `OPI PSRAM`. Change the

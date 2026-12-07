@@ -525,14 +525,39 @@ for (int k = 1; k < 4; k++) {
   \begin{itemize}
     \item These are the three budgets of Day 1 on a real device:
           parameters, activation memory, and operations.
-    \item Measure the latency many times. Report the median and the
-          maximum, not one value.
+    \item Measure the latency many times. The next frame gives the
+          protocol.
     \item In the lab, you measure the three numbers with PSRAM and with no
           PSRAM.
   \end{itemize}
   \vskip 0.2em
   \keypoint{A number from the laptop is an estimate. Only the number from
     the board is a result.}
+\end{frame}
+
+\begin{frame}[fragile]{The timing protocol of this course}
+\begin{lstlisting}[style=cpp]
+for (int i = 0; i < 5; i++) interpreter.Invoke();   // warm-up: not counted
+for (int i = 0; i < 20; i++) {                      // N = 20 timed runs
+  const uint32_t t0 = micros();
+  interpreter.Invoke();                             // the same input each time
+  times_us[i] = micros() - t0;
+}
+// Report the median and the maximum of times_us.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \textbf{Warm-up:} the first runs fill the caches and prepare the
+          kernels. Do not count them.
+    \item \textbf{N timed runs:} time each run alone. One run also holds
+          the noise of interrupts and of other tasks.
+    \item \textbf{Median and maximum:} the median is the typical time. The
+          maximum checks a deadline.
+    \item \textbf{Fixed input:} the same input, the same clock, the same
+          memory settings. Change one thing between two measurements.
+  \end{itemize}
+  \keypoint{Each timed number of the labs follows these four rules. Day 9
+    explains the method in depth.}
 \end{frame}
 
 % -------------------------------------------------------------------- exercise
