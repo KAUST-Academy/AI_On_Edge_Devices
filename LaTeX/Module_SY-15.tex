@@ -1,0 +1,31 @@
+% Backup module SY-15. Skeleton: see LaTeX/templates/README.md.
+% The deck stands alone. It names no frame and no file of a core day.
+% Build: bash build_module.sh --file Module_SY-15.tex
+
+\documentclass[10pt]{beamer}
+
+\input{preamble/course}
+
+\title[Module SY-15]{Module SY-15: Profiling a Python inference application}
+
+% Name only the sources that this module uses.
+\renewcommand{\coursecredits}{%
+  \creditmlsys
+  \creditraspi
+  \item Python documentation: \emph{The Python Profilers} (\code{cProfile},
+    \code{pstats}). docs.python.org, PSF License.
+  \item \code{line\_profiler} and \code{psutil}: documentation of the
+    packages. github.com/pyutils/line\_profiler, BSD-3-Clause;
+    github.com/giampaolo/psutil, BSD-3-Clause.
+}
+
+\begin{document}
+
+\input{sections/cover}
+
+\input{sections/modules/SY-15/outcomes}
+\input{sections/modules/SY-15/content}
+\input{sections/modules/SY-15/lab}
+\input{sections/credits}
+
+\end{document}

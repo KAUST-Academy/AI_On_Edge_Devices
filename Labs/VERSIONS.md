@@ -34,7 +34,8 @@
 | `numpy` | 2.2.6 | `HW-02`, `HW-06` |
 | `opencv-python-headless` | 5.0.0.93 | `HW-06` |
 | `paho-mqtt` | 2.1.0 | `HW-07`, `HW-08`, `HW-09`, Day 12 lab (`decide.py`, `forwarder.py`, `cloud_check.py`), Day 13 lab (`pi/monitor.py`, `pi/alert.py`, `dashboard/dashboard.py`) |
-| `psutil` | 7.2.2 | `HW-08`, Day 13 lab (`pi/monitor.py`: CPU, RAM, memory of the process) |
+| `psutil` | 7.2.2 | `HW-08`, Day 13 lab (`pi/monitor.py`: CPU, RAM, memory of the process), module SY-15 (`profile_reader.py threads`) |
+| `line_profiler` | 5.1.0 | Module SY-15 (`profile_reader.py lines`), in `~/yolo` on the Raspberry Pi |
 | `prometheus-client` | 0.26.0 | `HW-08` |
 | `ollama` | 0.6.3 | `HW-05` |
 | `pyserial` | 3.5 | `HW-01` (`check_rate.py --port`), `day02` (`logger.py --port`) |

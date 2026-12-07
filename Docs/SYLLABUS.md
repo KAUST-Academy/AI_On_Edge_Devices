@@ -110,7 +110,7 @@ Use a backup module when:
 | Data collection | Edge Impulse Studio account and Edge Impulse CLI |
 | Generative AI | Ollama and the Ollama Python library. |
 | Networking | Mosquitto, `paho-mqtt`, PubSubClient, MediaMTX, FFmpeg, OpenCV, `iperf3` |
-| Profiling (module SY-14) | Linux tools: `top`, `htop`, `free`, `vmstat`, `/usr/bin/time` (package `time`), `vcgencmd` |
+| Profiling (modules SY-14 and SY-15) | Linux tools: `top`, `htop`, `free`, `vmstat`, `/usr/bin/time` (package `time`), `vcgencmd`. Python tools: `cProfile`, `line_profiler`, `psutil` |
 | Monitoring | Grafana with Prometheus. Fallback: a Python dashboard. |
 | Optional simulation labs | `marimo` and `mlsysim` (interactive labs from the book) |
 
@@ -563,6 +563,10 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 - *Deliverable:* a live demonstration and the latency measurements.
 - *Check:* the detector runs on the network stream, and the report gives the latency for two settings.
 
+**Backup modules**
+
+- SY-15: Profiling a Python inference application (60 min, theory and lab). Use it after the day. It profiles the stream reader of the day with `time.perf_counter_ns()`, `cProfile`, `line_profiler`, and `psutil`, and needs no extra hardware.
+
 
 
 
@@ -727,8 +731,10 @@ Each module has the same parts, so that you can present it alone:
 | ID | Module | Type | Time | Fits day |
 |---|---|---|---|---|
 | SY-14 | Linux performance tools on the Raspberry Pi | T+L | 90 min | 9 |
+| SY-15 | Profiling a Python inference application | T+L | 60 min | 11 |
 
 - **SY-14.** The tools that measure a running system: `top` and `htop` for the CPU and the processes, `free` for the memory, `vmstat` for the wait states, `/usr/bin/time` for one command, `vcgencmd` for the clock and the temperature of the Raspberry Pi. Each tool gives one view. The lab runs the Day 8 detector and reads each tool at the same time, then explains which view matches which number of the Day 9 report. *Exercise:* find the bottleneck of three boards in their `vmstat` lines. Deck: `Lectures/modules/Module_SY-14.pdf`. Lab: `Labs/modules/SY-14/`.
+- **SY-15.** `time.perf_counter_ns()` gives the length of one window. `cProfile` gives the time of each function of a Python program. `line_profiler` gives the time of each line of one function. `psutil` gives the CPU and the memory of the process. Run each tool on the Day 11 reader and find the frame that costs the most time. *Exercise:* read a `cProfile` table of a camera classifier, give the time of one frame for three functions, and pick the next step. Deck: `Lectures/modules/Module_SY-15.pdf`. Lab: `Labs/modules/SY-15/`.
 
 **Recap and theory modules**
 

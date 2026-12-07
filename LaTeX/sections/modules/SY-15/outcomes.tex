@@ -1,0 +1,26 @@
+% Learning outcomes of the module. Module SY-15 of Section 6.4 of the
+% syllabus: "Profiling a Python inference application". Type T+L,
+% 60 minutes. Use it after Day 11: the program to profile is the reader of
+% the Day 11 lab.
+% The syllabus gives no list of outcomes, so the four outcomes come from its
+% description: perf_counter_ns for one window, cProfile for each function,
+% line_profiler for each line, psutil for the CPU and the memory of the
+% process, and the frame that costs the most time.
+\begin{frame}{Learning outcomes}
+  After this module you can:
+  \begin{itemize}
+    \item Measure each call of one step with \code{time.perf\_counter\_ns()}
+          and find the slowest frame of a run.
+    \item Read a \code{cProfile} table and find the function with the most
+          own time and the branch with the most total time.
+    \item Find the line that costs the most time in one function with
+          \code{line\_profiler}.
+    \item Read the CPU and the memory of a process and of each thread with
+          \code{psutil}, and say what each tool cannot see.
+  \end{itemize}
+  \vskip 0.4em
+  \small
+  Use this module after Day 11. It profiles the stream reader of the
+  Day 11 lab with the Day 8 detector. Day 9 gives the timing protocol and
+  the percentiles. This module finds where the time of each frame goes.
+\end{frame}

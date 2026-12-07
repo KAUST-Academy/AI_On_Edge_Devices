@@ -66,3 +66,4 @@ number.
 | MC-3 | None | The lab runs on a laptop. It uses the recordings of the group, or the simulated dataset of `Labs/modules/MC-3/`. |
 | MC-5 | None | The lab runs on a laptop. It uses the public keyword dataset of Edge Impulse, which `Labs/modules/MC-5/host/get_keywords.py` downloads. |
 | SY-14 | None | The lab runs on the Raspberry Pi 5 of the group, with the camera and the model of Day 8. It needs the program `/usr/bin/time` (package `time`). |
+| SY-15 | None | The lab runs on the Raspberry Pi 5 of the group, with the camera, the model of Day 8, and MediaMTX of Day 11. It needs the package `line_profiler` in `~/yolo`. |

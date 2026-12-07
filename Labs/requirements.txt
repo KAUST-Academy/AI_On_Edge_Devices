@@ -50,3 +50,6 @@ pyserial
 # System metrics and the bridge to Prometheus (Day 13, Labs/hardware/HW-08).
 psutil
 prometheus-client
+
+# Profiler of each line (module SY-15).
+line_profiler

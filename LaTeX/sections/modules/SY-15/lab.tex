@@ -1,0 +1,196 @@
+% Lab part of the module.
+%
+% Module SY-15 of Section 6.4 of the syllabus: "Profiling a Python inference
+% application". Type T+L, 60 minutes: about 30 minutes of theory and
+% 30 minutes of lab. The lab profiles the reader of the Day 11 lab with the
+% Day 8 detector on the Raspberry Pi 5.
+%
+% The parts follow the README of the lab folder. The frames show the
+% commands and the form of the output. The students measure the values.
+
+% --------------------------------------------------------------- 1. the goal
+\begin{frame}{Lab: goal and plan}
+  \small
+  \begin{itemize}
+    \item \textbf{Goal.} You profile the Day 11 reader with the Day 8
+          detector on the Raspberry Pi 5. You find the slowest frame, the
+          function and the line that cost the most time, and the CPU of each
+          thread.
+    \item \textbf{Deliverable.} The file \code{report.md} with the tables
+          of Parts A to D, the answers, and the Decision Log.
+  \end{itemize}
+  \vskip 0.5em
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{1.0cm}L{7.2cm}L{1.5cm}@{}}
+    \toprule
+    Part & Content & Time \\
+    \midrule
+    A & A fixed clip, and a timer around the detect step: Task A1 &
+      8 min \\
+    B & \code{cProfile}: the time of each function & 8 min \\
+    C & \code{line\_profiler}: the time of each line & 6 min \\
+    D & \code{psutil}: the process and each thread on the live stream:
+      Task D1 & 8 min \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.5em
+  \small
+  The script \code{profile\_reader.py} runs \code{main()} of the Day 11
+  reader under one tool. It does not change the file of Day 11.
+\end{frame}
+
+% ------------------------------------------------------------ 2. the setup
+\begin{frame}[fragile]{Lab: files and setup}
+\begin{lstlisting}[style=shell]
+scp -r day11 edge@pi-NN.local:~/edgeai/        # on the laptop, in Labs/
+ssh edge@pi-NN.local mkdir -p edgeai/modules
+scp -r modules/SY-15 edge@pi-NN.local:~/edgeai/modules/
+ssh edge@pi-NN.local                           # two terminals
+source ~/yolo/bin/activate && pip install line_profiler
+\end{lstlisting}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{3.4cm}L{5.8cm}@{}}
+    \toprule
+    File & Content \\
+    \midrule
+    \code{report.md} & The report to hand in \\
+    \code{profile\_reader.py} & The four tools. Tasks A1 and D1. \\
+    \code{solutions/} & The complete script and an example report \\
+    \code{\textasciitilde/edgeai/day11/} & The reader \code{stream\_detect.py}
+      with Task C1 of Day 11 \\
+    \code{\textasciitilde/edgeai/day08/} & \code{pi/detector.py} and your
+      model \code{cupbottle\_320\_ncnn\_model} \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.4em
+  \begin{itemize}
+    \item If Task C1 of Day 11 is not complete, add
+          \code{--day11 ../../day11/solutions} to each command.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 3. part A
+\begin{frame}[fragile]{Part A: a fixed clip and a timer (8 min)}
+\begin{lstlisting}[style=shell]
+cd ~/mediamtx && ./mediamtx mediamtx_cam.yml               # terminal 1
+cd ~/edgeai/modules/SY-15                                  # terminal 2
+ffmpeg -rtsp_transport tcp -i rtsp://localhost:8554/cam -t 10 -c copy clip.mp4
+# stop MediaMTX in terminal 1 (Ctrl+C): it uses CPU time
+M=../../day08/models/cupbottle_320_ncnn_model
+python profile_reader.py --check                           # after Task A1
+python profile_reader.py time clip.mp4 --in-order --model $M --seconds 0
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \textbf{Task A1.} Complete \code{timed}: a wrapper that measures
+          each call with \code{time.perf\_counter\_ns()}.
+    \item The clip is the fixed input of Parts A to C. \code{--in-order}
+          reads each frame of the clip once, in the main thread.
+    \item \textbf{You record:} the frames, the median, the 95th percentile,
+          the slowest frame and its time, the model time of the package, and
+          the time outside the three steps.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 4. part B
+\begin{frame}[fragile]{Part B: the time of each function (8 min)}
+\begin{lstlisting}[style=shell]
+python profile_reader.py functions clip.mp4 --in-order --model $M --seconds 0
+python -m pstats reader.prof        # sort cumulative / stats 20 / callees run
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \textbf{You record:} the five functions with the largest
+          \code{tottime}, with \code{ncalls} and the time of one call.
+    \item Mark each row as a cost of the start (imports, model load) or a
+          cost of each frame.
+    \item Find \code{run} and \code{read} of \code{cv2.VideoCapture} in the
+          \code{cumtime} table: the time of one frame for each.
+    \item Compare \code{processed ... frames/s} of the reader with the value
+          of Part A: the cost of \code{cProfile}.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 5. part C
+\begin{frame}[fragile]{Part C: the time of each line (6 min)}
+\begin{lstlisting}[style=shell]
+python profile_reader.py lines clip.mp4 --in-order --model $M --seconds 0
+less reader_lines.txt
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item The script profiles three functions: \code{run} (the detect
+          step), \code{take} of the reader, and \code{main}.
+    \item \textbf{You record:} for \code{run}, the \code{\% Time} of the
+          model line and of the drawing line. For the loop of \code{main},
+          the \code{\% Time} of \code{take} and of \code{detect}.
+    \item Name the line that costs the most time in each frame. Is it the
+          same place as the hot spot of Part B?
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 6. part D
+\begin{frame}[fragile]{Part D: the process and its threads (8 min)}
+\begin{lstlisting}[style=shell]
+cd ~/mediamtx && ./mediamtx mediamtx_cam.yml               # terminal 1
+python profile_reader.py threads rtsp://localhost:8554/cam \
+    --model $M --seconds 30                                # terminal 2
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \textbf{Task D1.} Complete \code{thread\_percent}: the CPU percent
+          of each thread from two readings of \code{process.threads()}.
+    \item This run reads the live stream with the newest-frame reader: the
+          decoding is in a thread with the name \code{Thread-N (\_loop)}.
+    \item \textbf{You record:} the mean CPU percent with the stream open,
+          the peak RSS, the three threads with the most CPU and their names,
+          the sum of the threads, and the threads seen.
+    \item Run \code{top -b -n 1 | head -15} in a third terminal: the CPU of
+          \code{mediamtx} is outside this process.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------ 7. the check
+\begin{frame}{Check criterion and Decision Log}
+  \small
+  \begin{itemize}
+    \item \code{profile\_reader.py --check} prints \code{complete} for
+          tasks A1 and D1.
+    \item Part A names the slowest frame and gives the time outside the
+          three steps of the package.
+    \item Part B separates the cost of the start from the cost of each
+          frame, and gives the cost of \code{cProfile}.
+    \item Part C names the line with the most time in each frame.
+    \item Part D gives the CPU of the process and of the reader thread, and
+          explains why the sum of the threads differs from the process.
+  \end{itemize}
+  \vskip 0.5em
+  \keypoint{Question of the Decision Log: the reader must process 15
+    frames each second on the Raspberry Pi. Which change do your profiles
+    support first, and which number of which tool shows it?}
+\end{frame}
+
+% ------------------------------------------------------- 8. common problems
+\begin{frame}{Common problems}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}L{4.0cm}L{5.2cm}@{}}
+    \toprule
+    Problem & Fix \\
+    \midrule
+    \code{Task C1: not complete} & Add \code{--day11 ../../day11/solutions}. \\
+    \code{No module named line\_profiler} & Activate \code{\textasciitilde/yolo}
+      and run \code{pip install line\_profiler}. \\
+    \code{ERROR: cannot open the stream} & MediaMTX does not run. Start it in
+      terminal 1. \\
+    \code{behind -5.0 s} with the clip & The clip is a file, not a live
+      stream. Ignore this value. \\
+    \code{ffmpeg} records nothing & Wait for \code{stream is available and
+      online} in the log of MediaMTX. \\
+    The \code{lines} output is long & Read it with \code{less
+      reader\_lines.txt}. Look for \code{Function: run}. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}

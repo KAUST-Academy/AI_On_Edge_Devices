@@ -1,0 +1,459 @@
+% Theory part of the module.
+%
+% Module SY-15 of Section 6.4 of the syllabus: "Profiling a Python inference
+% application". Type T+L, 60 minutes: about 30 minutes of theory and
+% 30 minutes of lab. Use it after Day 11.
+%
+% Sources: Machine Learning Systems, Volume I, chapter 12 (the top-down
+% profiling workflow), the chapter "LiteRT-LM" of "Edge AI Engineering"
+% (perf_counter around a generation), the Day 13 monitor of this course
+% (psutil.cpu_percent, memory_info). The sources use perf_counter only. The
+% frames on cProfile, line_profiler, and the threads of psutil have no
+% source in these works: the documentation of each tool gives the columns.
+% The example outputs come from an experiment of this course: the Day 11
+% reader with the YOLO11n NCNN model at 640, on 4 cores of an x86 computer.
+%
+% The module does not teach again: the clock and its cost (Day 9, Part 2),
+% the timing protocol (Day 3, Part 2), the percentiles (Day 9, Part 2), the
+% newest-frame reader (Day 11, Part 3), Amdahl (Day 7, Part 1). It names the
+% owner day when it uses them.
+%
+% Size: 15 to 25 frames for 50 minutes of theory; this part has 30 minutes.
+
+% ---------------------------------------------------------- 1. four tools
+\begin{frame}{From the frame rate to the line}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      lvl/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                  align=left, minimum height=0.62cm, text width=4.2cm},
+      tool/.style={draw=darkcyan, rounded corners=2pt, fill=darkcyan!8,
+                   align=center, minimum height=0.62cm, text width=2.5cm}]
+    \node[lvl] (a) at (0,1.8)  {The program: 8 frames/s. Too slow?};
+    \node[lvl] (b) at (0,0.9)  {One step: the detect step of each frame};
+    \node[lvl] (c) at (0,0.0)  {One function inside the step};
+    \node[lvl] (d) at (0,-0.9) {One line inside the function};
+    \node[lvl] (e) at (0,-1.8) {The process: CPU, memory, threads};
+    \node[tool] (ta) at (5.0,1.8)  {the program prints it};
+    \node[tool] (tb) at (5.0,0.9)  {\code{perf\_counter\_ns}};
+    \node[tool] (tc) at (5.0,0.0)  {\code{cProfile}};
+    \node[tool] (td) at (5.0,-0.9) {\code{line\_profiler}};
+    \node[tool] (te) at (5.0,-1.8) {\code{psutil}};
+    \foreach \x in {a,b,c,d,e} {\draw[->] (\x.east) -- (t\x.west);}
+    \draw[->, thick, cardinalred] (-2.45,1.6) -- (-2.45,-1.1);
+    \node[rotate=90, font=\scriptsize, cardinalred] at (-2.7,0.25) {zoom in};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \small
+  \begin{itemize}
+    \item Start at the top. Each tool says where to look with the next
+          tool.
+    \item Do not change code before a tool shows the place. A guess often
+          picks the wrong step.
+    \item After each change, measure again with the tool of the top.
+  \end{itemize}
+  \keypoint{Profile from the top down: the step, then the function, then
+    the line.}
+  \source{\emph{Machine Learning Systems}, Volume I, chapter 12.}
+\end{frame}
+
+% ---------------------------------------------------- 2. recap and timer
+\begin{frame}[fragile]{Recap of Day 9, Part 2: a timer around one step}
+  \small
+  Day 9 times a window with two reads of \code{time.perf\_counter\_ns()}.
+  A wrapper puts the same two reads around \emph{each call} of a function,
+  with no change of the function:
+\begin{lstlisting}[style=python]
+def timed(function, times_ms):
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter_ns()
+        result = function(*args, **kwargs)
+        times_ms.append((time.perf_counter_ns() - start) / 1e6)
+        return result
+    return wrapper
+
+detect = timed(detect, step_ms)     # one value for each frame
+\end{lstlisting}
+  \begin{itemize}
+    \item The list has one time for each frame, in the order of the frames.
+    \item The median and the 95th percentile describe the run. The index of
+          the maximum names the slowest frame.
+  \end{itemize}
+  \keypoint{A list of times, one for each frame, shows which frame is slow
+    and when.}
+\end{frame}
+
+% ------------------------------------------------- 3. the slowest frame
+\begin{frame}[fragile]{The slowest frames and the time outside the model}
+  \footnotesize
+\begin{lstlisting}[style=shell]
+Step detect, timed with perf_counter_ns, 185 frames:
+  median 124.6 ms   p95 148.3 ms   max 192.1 ms (frame 183)
+  model time of the package (three steps): median 123.5 ms
+  outside the three steps: median 1.4 ms (1 percent of the step)
+
+frame,step_ms,model_ms         (frame_times.csv)
+1,156.778,124.792
+183,192.133,189.997
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item The package reports three steps: preprocess, inference,
+          postprocess. The drawing of the boxes is outside: 1.4 ms for a
+          median frame.
+    \item Frames 183 and 184 are the slowest. The model time is high too:
+          the inference itself was slow. Look at the load of the board.
+    \item Frame 1 is slow \emph{outside} the model: 32 ms. The warm-up of
+          the reader used an empty frame with no boxes, so frame 1 runs the
+          code that draws boxes for the first time.
+  \end{itemize}
+  \keypoint{Compare your own timer with the time that a package reports.
+    The difference is work that the package does not count.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------ 4. cProfile
+\begin{frame}[fragile]{\code{cProfile}: each call of each function}
+  \small
+  \begin{itemize}
+    \item \code{cProfile} is in the standard library. It records an event
+          at each call and at each return of a Python function, and of
+          each function in C that Python calls.
+    \item For each function it gives the number of calls and two times.
+          It needs no change of the program.
+  \end{itemize}
+\begin{lstlisting}[style=shell]
+python -m cProfile -o reader.prof stream_detect.py clip.mp4 ...
+python -m pstats reader.prof        # then: sort tottime, stats 12
+\end{lstlisting}
+\begin{lstlisting}[style=python]
+profiler = cProfile.Profile()
+profiler.runcall(main)              # or: enable() ... disable()
+profiler.dump_stats("reader.prof")
+pstats.Stats("reader.prof").sort_stats("tottime").print_stats(12)
+\end{lstlisting}
+  \keypoint{\code{cProfile} answers: which function takes the time?}
+\end{frame}
+
+% --------------------------------------------- 5. tottime and cumtime
+\begin{frame}{Own time and total time}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      fn/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, minimum height=0.6cm, text width=2.45cm}]
+    \node[fn] (m) at (0,0)      {\texttt{main}\\own 0.0 s\\total 29.0 s};
+    \node[fn] (r) at (-2.7,-1.25) {\texttt{run} (detect)\\own 0.0 s\\total 26.4 s};
+    \node[fn] (v) at (1.3,-2.6)  {\texttt{VideoCapture.read}\\own 0.4 s};
+    \node[fn] (l) at (3.4,-1.25) {rest of \texttt{main}: imports,\\model load: 2.1 s};
+    \node[fn] (i) at (-4.1,-2.6) {NCNN inference\\own 22.8 s};
+    \node[fn] (p) at (-1.4,-2.6) {NMS, plot, \ldots\\own 3.6 s};
+    \draw[->] (m) -- (r); \draw[->] (m) -- (l); \draw[->] (m) -- (v);
+    \draw[->] (r) -- (i); \draw[->] (r) -- (p);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.6em
+  \footnotesize
+  \begin{tabular}{@{}lL{7.4cm}@{}}
+    \toprule
+    \code{tottime} & Own time: the time in the function, without the
+      functions that it calls. Sort by it to find the hot spot. \\
+    \code{cumtime} & Total time: with all the functions that it calls.
+      Sort by it to find the expensive branch. \\
+    \code{ncalls} & Calls. 188 calls for 185 frames: 3 warm-up runs. \\
+    \code{percall} & Time divided by the calls: the cost of one frame. \\
+    \bottomrule
+  \end{tabular}
+  \keypoint{\code{cumtime} follows the branch down. \code{tottime} names the
+    place at the end of the branch.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ----------------------------------------------------- 6. a real table
+\begin{frame}[fragile]{Read a \code{cProfile} table}
+\begin{lstlisting}[style=shell, basicstyle=\ttfamily\scriptsize]
+ ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    188   22.835    0.121   22.916    0.122 ncnn.py:67(<listcomp>)
+   2047    0.487    0.000    0.487    0.000 {built-in method marshal.loads}
+    186    0.434    0.002    0.434    0.002 {method 'read' of 'cv2.VideoCapture'}
+ 4779/5    0.364    0.000    4.328    0.866 {built-in method builtins.exec}
+     26    0.271    0.010    0.273    0.010 {built-in method _imp.create_dynamic}
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item 22.8 s of 29.0 s are in one line of the NCNN backend. The line
+          calls \code{extract} of the C++ library. \code{cProfile} does not
+          record this kind of C++ function, so its time is the own time of
+          the line. The model is the hot spot.
+    \item \code{marshal.loads}, \code{exec}, \code{create\_dynamic}: Python
+          loads the modules of the packages. That is a cost of the start, not of each frame.
+    \item \code{VideoCapture.read} decodes one H.264 frame: 2.3 ms for a
+          frame of 640 $\times$ 480.
+    \item \code{4779/5}: 4779 calls, 5 of them not recursive.
+  \end{itemize}
+  \keypoint{Separate the cost of the start from the cost of each frame.
+    Divide the time of each frame by \code{ncalls}.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------- 7. cost of a profiler
+\begin{frame}{A profiler changes the program}
+  \small
+  \begin{itemize}
+    \item \code{cProfile} does work at each call and return. A program
+          with many small Python calls becomes much slower. A program that
+          spends its time in one long call in C changes little.
+    \item An empty Python function: 107 ns for each call without
+          \code{cProfile}, 243 ns with it.
+    \item The detector makes few calls for each frame, so the frame rate
+          changes little. A loop over the pixels in Python would change a
+          lot.
+  \end{itemize}
+  \vskip 0.3em
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}L{2.4cm}L{3.2cm}L{3.6cm}@{}}
+    \toprule
+    \textbf{Kind} & \textbf{How} & \textbf{Examples} \\
+    \midrule
+    Tracing & An event at each call or line & \code{cProfile},
+      \code{line\_profiler} \\
+    Sampling & Read the stack many times each second & \code{py-spy},
+      \code{perf} \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.4em
+  \small
+  A sampling profiler adds less work, but a short function can fall
+  between two samples. This module uses the two tracing tools.
+  \keypoint{Compare the frame rate with and without the profiler. A large
+    difference makes the profile wrong.}
+  \source{The time of a call: an experiment of this course (Intel Xeon
+    E5-2680 v3).}
+\end{frame}
+
+% ------------------------------------------------------ 8. one thread
+\begin{frame}{\code{cProfile} sees one thread}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      th/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=left, minimum height=0.55cm, text width=3.6cm},
+      seen/.style={th, draw=darkcyan, fill=darkcyan!10}]
+    \node[seen] at (0,1.0)  {main thread: \texttt{take}, \texttt{detect},
+      drawing};
+    \node[th] at (0,0.2)    {reader thread: \texttt{VideoCapture.read}};
+    \node[th] at (0,-0.6)   {worker threads of the runtime (C++)};
+    \node[th] at (0,-1.4)   {decoder thread of FFmpeg (C)};
+    \node[font=\scriptsize, darkcyan, align=left] at (4.0,1.0)
+      {\texttt{cProfile}, \texttt{line\_profiler}};
+    \node[font=\scriptsize, coolgray, align=left] at (4.0,-0.2)
+      {not seen by a Python profiler};
+    \node[font=\scriptsize, cardinalred, align=left] at (4.0,-1.0)
+      {\texttt{psutil}: CPU time of each thread};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \small
+  \begin{itemize}
+    \item \code{cProfile} records only the thread that starts it. The
+          newest-frame reader of Day 11 decodes in a second thread: with the
+          live stream, the decoding is not in the profile.
+    \item The option \code{--in-order} of the reader decodes in the main
+          thread. Then the profile has the decoding.
+    \item The threads of NCNN, LiteRT, or FFmpeg run C++ or C code. Only
+          the system sees them.
+  \end{itemize}
+  \keypoint{A function that is not in the profile can still cost time in
+    another thread.}
+\end{frame}
+
+% --------------------------------------------------- 9. line_profiler
+\begin{frame}[fragile]{\code{line\_profiler}: each line of one function}
+  \small
+  \begin{itemize}
+    \item \code{line\_profiler} records the time of each line, but only in
+          the functions that you name. It is a package:
+          \code{pip install line\_profiler}.
+    \item Name a function with the decorator \code{@profile} and start the
+          program with \code{kernprof}, or use the class
+          \code{LineProfiler}:
+  \end{itemize}
+\begin{lstlisting}[style=shell]
+kernprof -l -v stream_detect.py clip.mp4 ...   # functions with @profile
+\end{lstlisting}
+\begin{lstlisting}[style=python]
+from line_profiler import LineProfiler
+profiler = LineProfiler()
+profiler.add_function(InOrderReader.take)      # add a function
+detect = profiler(detect)                      # or wrap it
+profiler.runcall(main)
+profiler.print_stats(output_unit=1e-3)         # times in ms
+\end{lstlisting}
+  \begin{itemize}
+    \item The work at each line is larger than the work of \code{cProfile}
+          at each call. Name one to three functions, not the program.
+  \end{itemize}
+  \keypoint{Use \code{cProfile} to find the function. Use
+    \code{line\_profiler} to find the line in it.}
+\end{frame}
+
+% ------------------------------------------------ 10. read a line profile
+\begin{frame}[fragile]{Read a line profile}
+\begin{lstlisting}[style=shell, basicstyle=\ttfamily\scriptsize]
+Function: run at line 191
+Line #   Hits     Time  Per Hit  % Time  Line Contents
+  192     185  23603.6    127.6    98.9  result = detector.detect(model, ...)
+  193     185      0.7      0.0     0.0  ms = sum(result.speed.values())
+  194     185    255.1      1.4     1.1  return result.plot(), ms, ...
+
+Function: main at line 204
+  239       1   5246.2   5246.2    17.7  detect, imgsz = load_detector(args)
+  260     186    435.4      2.3     1.5  frame, number = reader.take()
+  267     185  23862.7    129.0    80.7  output, ms, count = detect(frame)
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{Time}: all hits in ms. \code{\% Time}: share of the
+          function.
+    \item The loop of \code{main}: 80.7 percent in \code{detect}, 1.5 percent
+          in \code{take} (the decoding). The load of the model is 17.7
+          percent of this short run, and it happens one time.
+    \item Inside \code{run}: 98.9 percent in the model, 1.1 percent in the
+          drawing. A faster drawing cannot make this reader faster.
+  \end{itemize}
+  \keypoint{The line with the largest \code{\% Time} in the loop is the
+    place to change. Here it is the model.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------- 11. psutil
+\begin{frame}[fragile]{\code{psutil}: the process from the inside}
+  \small
+  \code{psutil} reads the counters of the system for one process. The
+  program can read itself while it runs:
+\begin{lstlisting}[style=python]
+process = psutil.Process()                 # this process
+process.cpu_percent(None)                  # first call: starts the window
+...                                        # the work
+process.cpu_percent(None)                  # CPU percent since the last call
+process.memory_info().rss                  # resident memory in bytes
+process.num_threads()
+process.threads()        # (id, user_time, system_time) of each thread
+\end{lstlisting}
+  \begin{itemize}
+    \item \code{cpu\_percent} is a mean over the time since the last call.
+          The first call returns 0.0. 100 percent is one busy core.
+    \item The Day 13 monitor reads the same two values for its metrics.
+          Module SY-14 reads them with the tools of the system.
+    \item A reading in a second thread of the program costs little. Read
+          one or two times each second.
+  \end{itemize}
+  \keypoint{\code{psutil} gives the CPU and the memory that the process
+    really used, in all its threads.}
+\end{frame}
+
+% ------------------------------------------------- 12. each thread
+\begin{frame}[fragile]{The CPU time of each thread}
+  \small
+  CPU percent of a thread $= 100 \times
+  \dfrac{\Delta(\text{user} + \text{system})}{\Delta t}$, from two readings
+  of \code{process.threads()}.
+\begin{lstlisting}[style=shell, basicstyle=\ttfamily\scriptsize]
+Mean CPU percent with the stream open: 221 (2.2 busy cores).
+  thread_id  cpu_pct  name
+    3309162     41.2  MainThread
+    3309644     23.2  python
+    3309645     16.0  python
+      ...      (five more worker threads at 12 to 16 percent)
+    3310833      3.6  Thread-2 (_loop)
+Sum of the threads: 148 percent. Threads seen in the window: 99,
+alive at the end: 21.
+\end{lstlisting}
+  \begin{itemize}
+    \item The reader thread \code{Thread-2 (\_loop)} decodes the stream:
+          3.6 percent. \code{cProfile} does not show it.
+    \item The sum of the threads (148) is lower than the process (221).
+          The runtime starts and ends short threads during the run. A thread
+          that ends between two readings takes its time with it. The
+          process keeps it.
+  \end{itemize}
+  \keypoint{Trust the process total. The threads show only the threads
+    that live long enough.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------ 13. which tool
+\begin{frame}{Which tool for which question}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{2.5cm}L{2.4cm}L{2.5cm}L{2.0cm}@{}}
+    \toprule
+    \textbf{Tool} & \textbf{Answer} & \textbf{Does not see} &
+      \textbf{Cost} \\
+    \midrule
+    \code{perf\_counter\_ns} & Time of each call of one step, the slowest
+      frame & Where the time goes inside the step & Two clock reads \\
+    \code{cProfile} & Own and total time of each function & Other threads,
+      the inside of C code, single lines & Work at each call \\
+    \code{line\_profiler} & Time of each line of named functions & Functions
+      that you did not name & Work at each line \\
+    \code{psutil} & CPU and memory of the process and of each thread &
+      Which function uses the CPU & One reading each second \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item Timed numbers of a report come from \code{perf\_counter\_ns} with
+          the protocol of Day 3 and Day 9, without a profiler.
+    \item The profilers explain the numbers. Their own times are slower.
+  \end{itemize}
+  \keypoint{Measure with the timer. Explain with the profilers.}
+\end{frame}
+
+% ------------------------------------------------------- 14. exercise
+\begin{frame}[fragile]{Exercise: read a profile and pick the next step}
+  \begin{exerciseblock}
+    \small A program reads 300 frames of a USB camera and classifies each
+    frame. The wall time is 30.0 s. Part of the \code{cProfile} table,
+    sorted by \code{cumtime}:
+\begin{lstlisting}[style=shell, basicstyle=\ttfamily\scriptsize]
+ ncalls  tottime  cumtime  function
+      1    0.010   30.000  main
+    300    0.050   15.300  classify
+    300   15.200   15.200  {method 'invoke' of 'Interpreter'}
+    300    0.040   12.000  preprocess
+    300    9.600    9.600  normalize
+    300    1.300    1.300  {method 'astype' of 'numpy.ndarray'}
+    300    1.100    1.100  {resize of cv2}
+      1    0.050    2.100  load_model
+    300    0.400    0.400  {method 'read' of 'cv2.VideoCapture'}
+\end{lstlisting}
+    \begin{enumerate}
+      \item Give the time of one frame for \code{classify},
+            \code{preprocess}, and \code{normalize}.
+      \item Which function do you change first? Why not \code{invoke}?
+      \item Which tool do you use next, and how do you check the result?
+    \end{enumerate}
+  \end{exerciseblock}
+  \source{Example values of this course.}
+\end{frame}
+
+\begin{frame}{Answer: read a profile and pick the next step}
+  \begin{answerblock}
+    \small
+    \begin{enumerate}
+      \item \code{classify}: 15.3 s / 300 = 51 ms. \code{preprocess}: 40 ms.
+            \code{normalize}: 32 ms of the 40 ms. The loop without the
+            model load: (30.0 $-$ 2.1) s / 300 = 93 ms for each frame.
+      \item \code{normalize}: 9.6 s of own time in Python code, the largest
+            own time after the model. A loop over the pixels in Python
+            becomes one numpy expression of about 1 ms. Then a frame needs
+            about 62 ms: 1.5 times faster. \code{invoke} is the model in C++.
+            It needs a smaller model, \code{int8}, or more threads (Days 4,
+            6, and 7), not a change of Python code.
+      \item \code{line\_profiler} on \code{normalize} names the slow line.
+            After the change, measure the step again with
+            \code{perf\_counter\_ns} and the timing protocol, without a
+            profiler. \code{cProfile} also makes the Python loop slower than
+            it is, so the 9.6 s can be too high.
+    \end{enumerate}
+  \end{answerblock}
+\end{frame}

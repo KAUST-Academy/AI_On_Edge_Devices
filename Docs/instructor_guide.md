@@ -495,6 +495,10 @@ Before:
 - [ ] The firewall of the lab computers lets the stream pass.
 - [ ] Test the camera sketch of the XIAO on one kit. The source chapter is
       for the XIAO ESP32C3, and the sketch was changed for the ESP32S3.
+- [ ] Decide whether to use the module SY-15 (Python profiling) after the
+      day. Its deck is `Lectures/modules/Module_SY-15.pdf`, its lab is
+      `Labs/modules/SY-15/`, and it needs the package `line_profiler` in
+      `~/yolo` on each card: `~/yolo/bin/pip install line_profiler`.
 
 Lab:
 
