@@ -18,7 +18,7 @@ of the third part: Part D gets these 50 minutes.
 | A | Teams: form the team and select a problem | 20 min |
 | B | Proposal: requirements, boards, model, data, metrics, budgets | 50 min |
 | C | Design review with the instructor | 40 min |
-| D | Build: the first test of the riskiest assumption, the next block | 90 min |
+| D | Build: the first test of the riskiest assumption, the next component | 90 min |
 
 `Docs/capstone.md` is the capstone brief: the five requirements, the
 rubric, the review questions, and four example projects. Read it before
@@ -123,8 +123,8 @@ The instructor reviews each team for about 8 minutes, with
    needs. Examples: record two sessions with the Day 2 logger and train the
    Day 3 model; run the Day 8 detector on the scene of your system; count
    the false starts of the Day 5 keyword model for 5 minutes.
-3. **Build the next block (35 min).** Connect the first two blocks of your
-   system, for example the model and its MQTT message (Day 12). Write in
+3. **Build the next component (35 min).** Connect the first two components
+   of your system, for example the model and its MQTT message (Day 12). Write in
    `report.md` what works and what does not.
 4. **Optional: protect the broker (15 min).** The Day 12 broker on the
    Raspberry Pi accepts any client. Give each device a user and limit each

@@ -658,7 +658,7 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 - *Part A (20 min): Teams.* Form teams of three or four students.
 - *Part B (50 min): Proposal.* Write a one-page proposal: problem, boards, model, data, metrics.
 - *Part C (40 min): Design review.* Present the proposal to the instructor.
-- *Part D (90 min): Build.* Start the build: the first test of the riskiest assumption, then the next block. Optional: protect the broker with a user and an access rule for each device.
+- *Part D (90 min): Build.* Start the build: the first test of the riskiest assumption, then the next component. Optional: protect the broker with a user and an access rule for each device.
 - *Deliverable:* the approved proposal.
 - *Check:* the proposal meets the five capstone requirements in Section 7.
 
