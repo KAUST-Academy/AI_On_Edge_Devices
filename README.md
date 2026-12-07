@@ -86,8 +86,8 @@ Each theory part has one short exercise of 5 to 10 minutes.
 | 14 | Production edge AI design and capstone start | Both boards | [theory](Lectures/Day14_Theory.pdf) | [lab](Lectures/Day14_Lab.pdf) | [`Labs/day14/`](Labs/day14/README.md) |
 | 15 | Capstone build and demonstrations | Both boards | [theory](Lectures/Day15_Theory.pdf) | [lab](Lectures/Day15_Lab.pdf) | [`Labs/day15/`](Labs/day15/README.md) |
 
-- The labs of Day 6 and Day 11 start with a quiz of 20 minutes: Week 1 and
-  Week 2.
+- Two quizzes of 20 minutes are homework: Week 1 after Day 5, Week 2 after
+  Day 10. Hand them in at the start of Day 6 and Day 11.
 - Days 14 and 15 are the capstone: a team project with the two boards.
   [`Docs/capstone.md`](Docs/capstone.md) has the requirements and the
   rubric.
@@ -103,11 +103,11 @@ topic. The syllabus lists every module:
 
 | ID | Module | Fits day | Theory deck | Lab deck | Lab files |
 |---|---|---|---|---|---|
-| TH-3 | ML workflow and life cycle | 1, 14 | [theory](Lectures/modules/Module_TH-3.pdf) | | |
+| TH-3 | ML workflow and life cycle | 1 | [theory](Lectures/modules/Module_TH-3.pdf) | | |
 | MC-3 | Spectral features for motion data | 3 | [theory](Lectures/modules/Module_MC-3.pdf) | [lab](Lectures/modules/Module_MC-3.pdf) | [`Labs/modules/MC-3/`](Labs/modules/MC-3/README.md) |
 | MC-5 | Keyword spotting features and training in Python | 5 | [theory](Lectures/modules/Module_MC-5.pdf) | [lab](Lectures/modules/Module_MC-5.pdf) | [`Labs/modules/MC-5/`](Labs/modules/MC-5/README.md) |
-| TH-9 | The machine learning paradigm | 1 | [theory](Lectures/modules/Module_TH-9.pdf) | | |
-| TH-37 | The D·A·M taxonomy: find the bottleneck | 9, 14 | [theory](Lectures/modules/Module_TH-37.pdf) | | |
+| TH-9 | The machine learning paradigm | 1 (optional reading) | [theory](Lectures/modules/Module_TH-9.pdf) | | |
+| TH-37 | The D·A·M taxonomy: find the bottleneck | 7, 14 | [theory](Lectures/modules/Module_TH-37.pdf) | | |
 
 A module with a lab has a lab part in the same deck and a lab folder
 `Labs/modules/<ID>/`. The two columns stay empty for a module of theory only.
@@ -218,7 +218,7 @@ the rubric, and three examples.
 | Component | Weight | Content |
 |---|---|---|
 | Daily labs | 40% | Demonstration to the instructor and a Decision Log, Days 1 to 13 |
-| Quizzes | 20% | Two quizzes of 20 minutes: the start of the Day 6 lab and of the Day 11 lab |
+| Quizzes | 20% | Two quizzes of 20 minutes, as homework: hand-in at the start of Day 6 and of Day 11 |
 | Capstone | 40% | Proposal, demonstration, and report, Days 14 and 15 |
 
 The instructor confirms the weights on Day 1.

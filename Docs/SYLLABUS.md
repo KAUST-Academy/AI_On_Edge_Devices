@@ -185,8 +185,8 @@ Training labs use small models. They run on a laptop CPU or on the free tier of 
 
 **Recap modules**
 
-- TH-3: ML workflow and life cycle (50 min, theory only). Use it before Part 3 of the lecture, or in place of Part 3 when the class needs the life cycle in depth.
-- TH-9: The machine learning paradigm (50 min, theory only). Use it before Part 1 of the lecture, or in place of Part 1 when the class needs the paradigm in depth.
+- TH-3: ML workflow and life cycle (50 min, theory only). Use it in place of Part 3 of the lecture when the class needs the life cycle in depth.
+- TH-9: The machine learning paradigm (50 min, theory only). Optional reading for a student below the prerequisites. It takes no class time.
 
 
 
@@ -234,13 +234,13 @@ Training labs use small models. They run on a laptop CPU or on the free tier of 
 **Learning outcomes**
 
 - Explain the TensorFlow Lite Micro interpreter, the operator resolver, and the tensor arena.
-- Convert a Keras model and a PyTorch model to the LiteRT format.
+- Convert a Keras model to the LiteRT format.
 - Extract spectral features from a time series.
 - Deploy a model on a microcontroller and measure arena size, flash use, and latency.
 
 **Theory**
 
-- *Part 1: Deployment formats and conversion.* Keras to LiteRT. PyTorch to ONNX to LiteRT. FlatBuffers. Operator support and conversion errors.
+- *Part 1: Deployment formats and conversion.* Keras to LiteRT (PyTorch to ONNX to LiteRT follows on Day 7). FlatBuffers. Operator support and conversion errors.
   - *Exercise:* open a LiteRT file in Netron and list its operators and tensor types.
 - *Part 2: TensorFlow Lite Micro internals.* Interpreter, operator resolver, tensor arena, static memory plan, no dynamic allocation. Optimized kernels (ESP-NN, CMSIS-NN). The on-device loop: initialize, pre-process, infer, post-process.
   - *Exercise:* estimate the arena size of a small model from its largest activations.
@@ -260,7 +260,7 @@ Training labs use small models. They run on a laptop CPU or on the free tier of 
 
 **Backup modules**
 
-- MC-3: Spectral features for motion data (90 min, theory and lab). Use it after Part 3 of the lecture, or in place of Part A of the lab when Edge Impulse Studio is not available. Its lab runs on a laptop, with no board.
+- MC-3: Spectral features for motion data (90 min, theory and lab). Use it in place of the feature frames of Part 3 of the lecture, or after Part 3: then start at its frame "Max-hold and Welch's method". Use it also in place of Part A of the lab when Edge Impulse Studio is not available. Its lab runs on a laptop, with no board.
 
 
 
@@ -320,7 +320,7 @@ Training labs use small models. They run on a laptop CPU or on the free tier of 
   - *Exercise:* match three spectrograms to three spoken words.
 - *Part 2: Vision under microcontroller constraints.* Input resolution, width multiplier, visual wake words. Peak activation memory and PSRAM. Transfer learning. Capture, resize, and colour conversion on the device.
   - *Exercise:* calculate the peak activation memory of a MobileNet at two input resolutions.
-- *Part 3: Streaming inference and detection.* Sliding windows, smoothing, thresholds. Cascade: an always-on microcontroller wakes a larger device. Why SSD and YOLO do not fit on a microcontroller. The centroid method of FOMO.
+- *Part 3: Streaming inference and the cascade.* Sliding windows, smoothing, thresholds, and the post-processing of the lab sketch. Cascade: an always-on microcontroller wakes a larger device. Why SSD and YOLO do not fit on a microcontroller (Day 8 teaches FOMO).
   - *Exercise:* design the cascade for a voice-controlled camera.
 
 **Lab**
@@ -335,7 +335,7 @@ Training labs use small models. They run on a laptop CPU or on the free tier of 
 
 **Backup modules**
 
-- MC-5: Keyword spotting features and training in Python (90 min, theory and lab). Use it in place of Part A of the lab, or before Part A when the class needs the features before the training. Its lab computes the features in a notebook with numpy, needs no board, and needs the public dataset of Edge Impulse.
+- MC-5: Keyword spotting features and training in Python (90 min, theory and lab). Use it in place of the audio feature frames of Part 1 of the lecture and of Part A of the lab, or after Part 1: then start at its frame "One second of audio in three forms". Its lab computes the features in a notebook with numpy, needs no board, and needs the public dataset of Edge Impulse.
 
 
 
@@ -366,10 +366,9 @@ Training labs use small models. They run on a laptop CPU or on the free tier of 
 
 - *Goal:* a trade-off curve for one task and a model selection for the two boards.
 - *Boards:* none. The lab runs on a laptop or on Colab.
-- *Quiz (20 min): Week 1 quiz.*
 - *Part A (45 min): Pruning.* Prune a CNN at several sparsity levels and fine-tune it.
 - *Part B (45 min): Distillation.* Distill a teacher model into a smaller student model.
-- *Part C (40 min): Selection.* Quantize the best candidates with the Day 4 method. Plot accuracy against size and against latency. Select one model for the XIAO and one model for the Raspberry Pi.
+- *Part C (60 min): Selection.* Quantize the best candidates with the Day 4 method. Plot accuracy against size and against latency. Select one model for the XIAO and one model for the Raspberry Pi.
 - *Deliverable:* the plot and a Decision Log.
 - *Check:* the plot has at least six models, and the selection states the constraint that decides.
 
@@ -393,7 +392,7 @@ Training labs use small models. They run on a laptop CPU or on the free tier of 
 
 - *Part 1: Acceleration fundamentals.* CPU SIMD, GPU, NPU. Compute-bound and memory-bound workloads. The Roofline model.
   - *Exercise:* place three workloads on a Roofline plot.
-- *Part 2: The runtime stack.* Model format, graph optimizer, kernel library. ONNX Runtime, LiteRT, NCNN, ExecuTorch. Threads and execution providers.
+- *Part 2: The runtime stack.* Model format, graph optimizer, kernel library. PyTorch to ONNX to LiteRT. ONNX Runtime, LiteRT, NCNN, ExecuTorch. Threads and execution providers.
   - *Exercise:* select a runtime for three deployment cases.
 - *Part 3: Graph optimization.* Constant folding, removal of unused nodes, operator fusion, memory layout, static and dynamic shapes, precision selection.
   - *Exercise:* fuse a convolution, a batch normalization, and a ReLU on paper.
@@ -407,9 +406,13 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 - *Part A (35 min): Setup.* Start the Raspberry Pi, connect with SSH, and test the camera.
 - *Part B (35 min): First inference.* Run MobileNetV2 with LiteRT on test images and on the camera.
 - *Part C (45 min): Export and inspect.* Export one PyTorch model to ONNX with a static shape and with a dynamic shape. Export it to LiteRT. Open the graphs in Netron before and after optimization. Find the fused operators.
-- *Part D (35 min): Measure.* Measure latency for each runtime, thread count, and precision.
+- *Part D (35 min): Measure.* Measure latency for each runtime, thread count, and precision. Compare the GFLOP/s with the peak of the Roofline.
 - *Deliverable:* the latency table and a Decision Log.
 - *Check:* the table has at least two runtimes, two thread counts, and two precisions.
+
+**Recap modules**
+
+- TH-37: The D·A·M taxonomy (25 min, theory only). Use it after Part 1 of the lecture. Skip its frame "One number separates memory from compute": Part 1 teaches the Roofline.
 
 
 
@@ -481,9 +484,6 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 - *Deliverable:* the benchmark report.
 - *Check:* each number has a method (repetitions, warm-up, input), and the report compares the same task on both boards.
 
-**Recap modules**
-
-- TH-37: The D·A·M taxonomy (25 min, theory only). Use it before Part 1 of the lecture, or in place of Part 1 when the class needs to read a number before it acts.
 
 
 
@@ -551,11 +551,10 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 
 - *Goal:* inference on a live network video stream.
 - *Boards:* Raspberry Pi 5, XIAOML Kit.
-- *Quiz (20 min): Week 2 quiz.*
 - *Part A (20 min): Network tools.* Find the devices on the lab network. Measure throughput with `iperf3`.
 - *Part B (40 min): RTSP server.* Publish the Raspberry Pi camera as an RTSP stream with MediaMTX. Open the stream on a laptop.
-- *Part C (45 min): Inference on the stream.* Read the stream with OpenCV in Python and run the Day 8 detector. Measure the end-to-end latency. Change the resolution and the bit rate.
-- *Part D (25 min): Microcontroller camera.* Publish the XIAO camera as an MJPEG stream and compare.
+- *Part C (55 min): Inference on the stream.* Read the stream with OpenCV in Python and run the Day 8 detector. Measure the end-to-end latency. Change the resolution and the bit rate.
+- *Part D (35 min): Microcontroller camera.* Publish the XIAO camera as an MJPEG stream and compare.
 - *Deliverable:* a live demonstration and the latency measurements.
 - *Check:* the detector runs on the network stream, and the report gives the latency for two settings.
 
@@ -576,12 +575,12 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 
 **Theory**
 
-- *Part 1: Local decision-making.* Hybrid architecture patterns. Which decisions must stay local. Rules, state machines, hysteresis. Safe behaviour when a part fails.
+- *Part 1: Local decision-making.* Hierarchical processing (the hybrid patterns of Day 1). Which decisions must stay local. Rules, state machines, hysteresis. Safe behaviour when a part fails.
   - *Exercise:* write the state machine for a door monitor with two sensors.
 - *Part 2: MQTT.* Broker, publish and subscribe, topics and wildcards. Quality of service 0, 1, and 2. Retained messages, last will, keep-alive. Telemetry and commands. Payload formats.
   - *Exercise:* design the topic tree for ten devices in two rooms.
 - *Part 3: Edge-to-cloud design.* Send results and not raw data. How often to send telemetry. Offline buffers and lost connections. Time synchronization. Device identity.
-  - *Exercise:* calculate the data volume of raw video and of detection results for one day.
+  - *Exercise:* calculate the data of a mixed fleet (keyword nodes and cameras) for one day.
 
 **Lab**
 
@@ -646,12 +645,11 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 
 **Theory**
 
-- *Part 1: Life cycle in production.* Model versions, over-the-air updates, rollback. Different hardware in one fleet. Overview of on-device adaptation and federated learning.
-  - *Exercise:* write the update plan for 100 devices with a bad network.
-- *Part 2: Security, privacy, and reliability.* Attack surface, model theft, physical access. Keys and encrypted transport. Data minimization. Watchdogs and reduced operation after a failure.
-  - *Exercise:* list the threats for the Day 12 system and select two mitigations.
-- *Part 3: Design method.* From requirements to paradigm, hardware, model, and pipeline. Power and cost budgets. Design review exercise. Capstone briefing.
+- *Part 1: Updates and security in production.* Model versions, over-the-air updates, rollback. Different hardware in one fleet. Overview of on-device adaptation and federated learning. Attack surface, model theft, keys and encrypted transport, signed updates. Watchdogs and reduced operation after a failure.
+  - *Exercise:* write the update plan for 100 devices with a bad network, and name the threats to it.
+- *Part 2: Design method.* From requirements to paradigm, hardware, model, and pipeline. Power and cost budgets. Design review exercise. Capstone briefing.
   - *Exercise:* review a given system design and find three weak points.
+- *Part 3 slot (50 min): Capstone build.* The lab starts in this slot, and its Part D gets the 50 minutes.
 
 **Lab**
 
@@ -660,14 +658,13 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 - *Part A (20 min): Teams.* Form teams of three or four students.
 - *Part B (50 min): Proposal.* Write a one-page proposal: problem, boards, model, data, metrics.
 - *Part C (40 min): Design review.* Present the proposal to the instructor.
-- *Part D (40 min): Build.* Start the build.
+- *Part D (90 min): Build.* Start the build: the first test of the riskiest assumption, then the next block. Optional: protect the broker with a user and an access rule for each device.
 - *Deliverable:* the approved proposal.
 - *Check:* the proposal meets the five capstone requirements in Section 7.
 
 **Recap modules**
 
-- TH-3: ML workflow and life cycle (50 min, theory only). Use it before Part 1 of the lecture, or in place of Part 1 when the class needs the life cycle in depth.
-- TH-37: The D·A·M taxonomy (25 min, theory only). Use it before Part 3 of the lecture, or in place of Part 3 when the class needs the design method in depth.
+- TH-37: The D·A·M taxonomy (25 min, theory only). Use it before Part 2 of the lecture, or in place of Part 2 when the class needs the design method in depth.
 
 
 
@@ -724,9 +721,9 @@ Each module has the same parts, so that you can present it alone:
 
 | ID | Module | Type | Time | Fits day |
 |---|---|---|---|---|
-| TH-3 | ML workflow and life cycle | T | 50 min | 1, 14 |
-| TH-9 | The machine learning paradigm | T | 50 min | 1 |
-| TH-37 | The D·A·M taxonomy: find the bottleneck | T | 25 min | 9, 14 |
+| TH-3 | ML workflow and life cycle | T | 50 min | 1 |
+| TH-9 | The machine learning paradigm | T | 50 min | 1 (optional reading) |
+| TH-37 | The D·A·M taxonomy: find the bottleneck | T | 25 min | 7, 14 |
 
 - **TH-3.** The stages of an ML project from the problem definition to monitoring, and the feedback between the stages. *Exercise:* a team finds a limit during monitoring that was never written in the problem definition. Give the cost multiplier of the illustrative model of the chapter, and name the stages to revisit. Deck: `Lectures/modules/Module_TH-3.pdf`.
 - **TH-9.** Rules that a programmer writes and rules that a model learns from data. Features, labels, model, and loss. Regression and classification. Training and inference. *Exercise:* for three problems, decide if written rules or a learned model is the correct tool, and give one reason. Deck: `Lectures/modules/Module_TH-9.pdf`.
@@ -739,7 +736,7 @@ This section is a proposal. Align the weights with the KAUST Academy rules.
 | Component | Weight | Description |
 |---|---|---|
 | Daily labs | 40% | Demonstration to the instructor and a Decision Log (Days 1 to 13) |
-| Quizzes | 20% | Two quizzes of 20 minutes (start of the Day 6 lab, start of the Day 11 lab) |
+| Quizzes | 20% | Two quizzes of 20 minutes, as homework: Week 1 after Day 5, Week 2 after Day 10. The students hand them in at the start of Day 6 and Day 11. |
 | Capstone | 40% | Proposal, demonstration, report (Days 14 and 15) |
 
 **Decision Log.** A Decision Log is a short text of about 100 words. The student states one design decision, gives the measured numbers, and names the trade-off. The method comes from [assessment.qmd](https://github.com/harvard-edge/cs249r_book/blob/330d4eaeadd5e0e2d9cd055aa78094d1ca660bd2/instructors/assessment.qmd).

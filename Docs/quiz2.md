@@ -1,6 +1,6 @@
 # Week 2 quiz: Days 6 to 10
 
-**When:** the start of the Day 11 lab. **Time:** 20 minutes.
+**When:** homework after Day 10. Hand it in at the start of Day 11. **Time:** 20 minutes.
 **Rules:** close the laptop. Use paper, a pen, and a calculator. Work alone.
 **Points:** 15 questions, 1 point each. A calculation needs the method and
 the result.

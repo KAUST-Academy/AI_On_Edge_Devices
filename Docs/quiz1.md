@@ -1,6 +1,6 @@
 # Week 1 quiz: Days 1 to 5
 
-**When:** the start of the Day 6 lab. **Time:** 20 minutes.
+**When:** homework after Day 5. Hand it in at the start of Day 6. **Time:** 20 minutes.
 **Rules:** close the laptop. Use paper, a pen, and a calculator. Work alone.
 **Points:** 15 questions, 1 point each. A calculation needs the method and
 the result.

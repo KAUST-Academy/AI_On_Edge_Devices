@@ -51,8 +51,10 @@ bash build.sh --file Day01_Theory.tex
   not accept a prediction that a student wrote after the measurement.
 - In the lab check, use the sheet of `Docs/decision_log.md`. One lab check
   gives 10 points.
-- The labs of Days 6 and 11 start with a quiz of 20 minutes. The lab parts
-  of these two days are shorter.
+- The two quizzes are homework: the Week 1 quiz after Day 5, the Week 2
+  quiz after Day 10. The students hand them in at the start of Day 6 and
+  Day 11. Discuss the answers in the recap of that day. The quizzes take
+  no lab time.
 - Day 15 is different: Part 1 of the lecture is the course summary, and the
   time of Parts 2 and 3 (100 minutes) is build time for the capstone.
 
@@ -62,18 +64,18 @@ bash build.sh --file Day01_Theory.tex
 |---|---|---|---|---|---|
 | 1 | Edge AI landscape and system constraints | XIAOML Kit | 70 | 19 | A 50, B 45, C 55 |
 | 2 | Embedded systems, MicroPython, and sensor data collection | XIAOML Kit | 74 | 22 | A 40, B 50, C 40, D 20 |
-| 3 | From trained model to microcontroller | XIAOML Kit | 67 | 18 | A 45, B 50, C 30, D 25 |
+| 3 | From trained model to microcontroller | XIAOML Kit | 65 | 18 | A 45, B 50, C 30, D 25 |
 | 4 | Quantization | XIAOML Kit | 65 | 20 | A 30, B 50, C 40, D 30 |
-| 5 | Audio and vision on microcontrollers | XIAOML Kit | 72 | 18 | A 80, B 55, C 15 |
-| 6 | Pruning, distillation, and efficient design | none | 68 | 15 | Quiz 20, A 45, B 45, C 40 |
-| 7 | Hardware acceleration and inference runtimes | Raspberry Pi 5 | 69 | 18 | A 35, B 35, C 45, D 35 |
-| 8 | Object detection at the edge | Raspberry Pi 5 | 73 | 21 | A 30, B 50, C 40, D 30 |
-| 9 | Benchmarking and profiling | both | 76 | 18 | A 20, B 45, C 50, D 35 |
+| 5 | Audio and vision on microcontrollers | XIAOML Kit | 68 | 18 | A 80, B 55, C 15 |
+| 6 | Pruning, distillation, and efficient design | none | 67 | 15 | A 45, B 45, C 60 |
+| 7 | Hardware acceleration and inference runtimes | Raspberry Pi 5 | 71 | 18 | A 35, B 35, C 45, D 35 |
+| 8 | Object detection at the edge | Raspberry Pi 5 | 76 | 21 | A 30, B 50, C 40, D 30 |
+| 9 | Benchmarking and profiling | both | 75 | 18 | A 20, B 45, C 50, D 35 |
 | 10 | Generative AI at the edge | Raspberry Pi 5 | 66 | 17 | A 45, B 45, C 60 |
-| 11 | Networking fundamentals and RTSP streaming | both | 69 | 17 | Quiz 20, A 20, B 40, C 45, D 25 |
-| 12 | Local decision-making and MQTT | both | 68 | 18 | A 30, B 45, C 40, D 35 |
-| 13 | Monitoring, logging, and visualization | Raspberry Pi 5 | 73 | 18 | A 40, B 45, C 40, D 25 |
-| 14 | Production edge AI design and capstone start | both | 67 | 18 | A 20, B 50, C 40, D 40 |
+| 11 | Networking fundamentals and RTSP streaming | both | 69 | 17 | A 20, B 40, C 55, D 35 |
+| 12 | Local decision-making and MQTT | both | 67 | 18 | A 30, B 45, C 40, D 35 |
+| 13 | Monitoring, logging, and visualization | Raspberry Pi 5 | 71 | 18 | A 40, B 45, C 40, D 25 |
+| 14 | Production edge AI design and capstone start | both | 54 | 19 | A 20, B 50, C 40, D 90 |
 | 15 | Capstone build and demonstrations | both | 28 | 14 | A 80, B 70, C 30 |
 
 ### Backup modules
@@ -174,7 +176,8 @@ of each day tells the students when to use them.
 
 - [ ] Prepare the keyword spotting demonstration of Day 1 on one kit (see
       Day 1 below).
-- [ ] Print the two quizzes without the section "Answers".
+- [ ] Print the two quizzes without the section "Answers". Hand out the
+      Week 1 quiz at the end of Day 5 and the Week 2 quiz at the end of Day 10.
 - [ ] Print the lab check sheet of `Docs/decision_log.md`: one sheet for
       each group and each day.
 - [ ] Select the backup modules that you plan to use, and check their
@@ -201,11 +204,11 @@ Before:
       check (`Docs/decision_log.md`). Say how the students hand in
       `report.md`.
 - [ ] Decide whether to use the module TH-3 (ML workflow and life cycle)
-      before Part 3 of the lecture. Its deck is `Lectures/modules/Module_TH-3.pdf`
+      in place of Part 3 of the lecture. Its deck is `Lectures/modules/Module_TH-3.pdf`
       and it needs no hardware.
-- [ ] Decide whether to use the module TH-9 (the machine learning paradigm)
-      before Part 1 of the lecture. Its deck is `Lectures/modules/Module_TH-9.pdf`
-      and it needs no hardware.
+- [ ] The module TH-9 (the machine learning paradigm) is optional reading
+      for a student below the prerequisites. It takes no class time. Its
+      deck is `Lectures/modules/Module_TH-9.pdf`.
 
 Lab:
 
@@ -255,6 +258,9 @@ Before:
 - [ ] Test the build of an Edge Impulse library with the esp32 core
       3.3.12. The kit chapter names the core 2.0.17 for this library.
 - [ ] Each kit runs the Arduino firmware again.
+- [ ] Decide whether to use the module MC-3 (spectral features) in place
+      of the feature frames of Part 3 of the lecture, or after Part 3: then
+      start at its frame "Max-hold and Welch's method".
 
 Lab:
 
@@ -311,6 +317,10 @@ Before:
       folder.
 - [ ] If you have the real objects of the image dataset, bring them. If
       not, the students test with the photos of `test_images/` on a screen.
+- [ ] Decide whether to use the module MC-5 (keyword spotting features) in
+      place of the audio feature frames of Part 1 of the lecture and of lab
+      Part A, or after Part 1: then start at its frame "One second of audio
+      in three forms".
 
 Lab:
 
@@ -339,8 +349,8 @@ Fallback:
 
 Before:
 
-- [ ] Print the Week 1 quiz (`Docs/quiz1.md`) without the answers. The quiz
-      takes the first 20 minutes of the lab.
+- [ ] Collect the Week 1 quiz (`Docs/quiz1.md`, homework after Day 5) at
+      the start of the day. Discuss the answers in the recap.
 - [ ] The trained baseline model is in the lab folder
       (`models/baseline.keras`). Run the solution notebook one time on a lab
       laptop and record the run time.
@@ -372,6 +382,10 @@ Before:
       where the name does not work.
 - [ ] Give the password of the user `edge` to the students.
 - [ ] Put the four exported model files in the shared folder.
+- [ ] Decide whether to use the module TH-37 (the D·A·M taxonomy) after
+      Part 1 of the lecture. Skip its frame "One number separates memory
+      from compute": Part 1 teaches the Roofline. Its deck is
+      `Lectures/modules/Module_TH-37.pdf` and it needs no hardware.
 
 Lab:
 
@@ -423,9 +437,6 @@ Before:
       students estimate the energy from the data sheet values and from the
       published values of the README.
 - [ ] Each Raspberry Pi has the model files of Days 7 and 8.
-- [ ] Decide whether to use the module TH-37 (the D·A·M taxonomy)
-      before Part 1 of the lecture. Its deck is `Lectures/modules/Module_TH-37.pdf`
-      and it needs no hardware.
 
 Lab:
 
@@ -471,8 +482,8 @@ Fallback:
 
 Before:
 
-- [ ] Print the Week 2 quiz (`Docs/quiz2.md`) without the answers. The quiz
-      takes the first 20 minutes of the lab.
+- [ ] Collect the Week 2 quiz (`Docs/quiz2.md`, homework after Day 10) at
+      the start of the day. Discuss the answers in the recap.
 - [ ] Use the dedicated router. A campus network can block the traffic
       between devices.
 - [ ] MediaMTX is on each card. If not:
@@ -569,11 +580,10 @@ Before:
       that name Volume II against the current text of the book.
 - [ ] Make the demonstration schedule of Day 15 with
       `Labs/day15/schedule.py` and publish it at the end of the day.
-- [ ] Decide whether to use the module TH-3 (ML workflow and life cycle)
-      before Part 1 of the lecture. Its deck is `Lectures/modules/Module_TH-3.pdf`
-      and it needs no hardware.
+- [ ] The lecture has two parts. The lab starts in the slot of the third
+      part, so lab Part D has 90 minutes.
 - [ ] Decide whether to use the module TH-37 (the D·A·M taxonomy)
-      before Part 3 of the lecture. Its deck is `Lectures/modules/Module_TH-37.pdf`
+      before Part 2 of the lecture. Its deck is `Lectures/modules/Module_TH-37.pdf`
       and it needs no hardware.
 
 Lab:
@@ -583,6 +593,8 @@ Lab:
 - A proposal is approved when it meets the five requirements and has a
   first test for its riskiest assumption.
 - Give the order of the reviews at the start of Part C.
+- The step "protect the broker" of Part D is optional. It changes the
+  Day 12 broker of the team: each client then needs a user and a password.
 
 
 
