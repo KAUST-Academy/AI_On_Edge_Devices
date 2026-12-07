@@ -120,7 +120,7 @@ state decides the battery life of a keyword detector, not the inference.
 | Model | Accuracy | Test set | Source of the value |
 |---|---|---|---|
 | Keyword spotting, `int8` | 91.6 percent | The test set of Speech Commands | Published: Banbury et al., 2021 |
-| Keyword spotting, `float32` reference model | about 92 percent | The test set of Speech Commands | Published: MLCommons, `trained_models/README.md` |
+| Keyword spotting, `float32` reference model | about 92 percent | The test set of Speech Commands | Published: MLCommons, repository "tiny" |
 | Image classification, `int8` | 87.0 percent | 10 000 test images of CIFAR-10 | An experiment of this course |
 | Image classification, `float32` | 87.2 percent | 10 000 test images of CIFAR-10 | An experiment of this course |
 | MobileNetV2, `float32` | 77.4 percent | 500 images of Imagenette | The Day 7 lab |
