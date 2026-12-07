@@ -1,8 +1,7 @@
 # Setup of a lab computer
 
 This guide prepares one lab computer for the course "AI on Edge Devices".
-Do every step before Day 1. The Day 1 pilot fixes the version of each tool.
-Write the fixed versions in `VERSIONS.md`.
+Do every step before Day 1. `VERSIONS.md` gives the version of each tool.
 
 The guide prepares the computer. It does not prepare a board. The folder
 `Labs/hardware/` holds the steps for the boards.

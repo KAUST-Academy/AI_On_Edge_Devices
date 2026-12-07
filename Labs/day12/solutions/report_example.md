@@ -42,7 +42,7 @@ The laptop subscribes to `edgeai/g07/#`.
 
 | Value | Result |
 |---|---|
-| Messages, lost, rate of `mqtt_imu.py` in 30 s | about 150, 0, 5.00 each second (HW-07 test with simulated modules: 21 messages in 4 s, no gap) |
+| Messages, lost, rate of `mqtt_imu.py` in 30 s | about 150, 0, 5.00 each second |
 | Gap in `seq` after 10 s with no USB cable | measure in the lab |
 | Events for 10 "yes" and 10 "no" | measure in the lab |
 

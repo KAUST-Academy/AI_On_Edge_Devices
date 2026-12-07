@@ -10,22 +10,20 @@
 
 ## Software on the Raspberry Pi
 
-`Labs/hardware/` prepares these tools. The pilot records the versions on the
-Raspberry Pi.
+`Labs/hardware/` installs these tools on the microSD card of the course.
 
 | Tool | Version | Used on day | Where to get it | Folder |
 |---|---|---|---|---|
-| Raspberry Pi OS (64-bit) | record on the pilot | Days 7 to 15 | Raspberry Pi Imager | `HW-04` |
-| Ollama | record on the pilot | Day 10 | `ollama.com/install.sh` | `HW-05` |
+| Raspberry Pi OS (64-bit) | the version of the course card | Days 7 to 15 | Raspberry Pi Imager | `HW-04` |
+| Ollama | the version of the course card | Day 10 | `ollama.com/install.sh` | `HW-05` |
 | MediaMTX | v1.21.1 | Day 11 | `github.com/bluenviron/mediamtx` | `HW-06` |
-| Mosquitto | record on the pilot | Days 12 and 13 | `apt` | `HW-07` |
+| Mosquitto | the version of the course card | Days 12 and 13 | `apt` | `HW-07` |
 | Prometheus | 3.15.0. The `apt` version is older. | Day 13, option A | `apt` | `HW-08` |
 | Grafana | 13.2.3 | Day 13, option A | `apt.grafana.com` | `HW-08` |
 
 ## Python packages
 
-`Labs/requirements.txt` lists the packages. Write the fixed version of each
-package here after the pilot.
+`Labs/requirements.txt` lists the packages.
 
 | Package | Version | Used on day |
 |---|---|---|

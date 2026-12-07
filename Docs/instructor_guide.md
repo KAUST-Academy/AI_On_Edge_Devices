@@ -449,7 +449,7 @@ Before:
 - [ ] Each card has the four models: `ollama list` shows `llama3.2:1b`,
       `llama3.2:3b`, `nomic-embed-text`, and `llava-phi3:3.8b`. The files
       are large (6.5 GB). Do not download them during the lab.
-- [ ] Model names change quickly. Check on the pilot that the four names
+- [ ] Model names change quickly. Check before Day 10 that the four names
       still exist in the Ollama library.
 - [ ] Each Raspberry Pi has the active cooler.
 

@@ -18,7 +18,7 @@ link to the cloud fails, the queue grows. When the link comes back, the
 program sends the queue, the oldest message first. Each 5 s it prints the
 queue length and the state of the link.
 
-Rules (Section 13 of the course plan, from the Day 12 lecture):
+Rules (from the Day 12 lecture):
   - The row ID has AUTOINCREMENT: SQLite does not give a new message the ID
     of a deleted message.
   - At most 20 messages in flight. The receiver drops a second copy by the
