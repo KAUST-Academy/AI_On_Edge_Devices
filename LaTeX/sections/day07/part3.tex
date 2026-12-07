@@ -187,39 +187,43 @@
     feature map of $112 \times 112 \times 32$, each tensor one time.}
 \end{frame}
 
-\begin{frame}{Fold the batch normalization into the convolution}
+\begin{frame}{Batch normalization folding: what it saves}
   \begin{columns}[c]
-    \begin{column}{0.46\textwidth}
-      In an inference, the two operators are:
-      \[
-        z = W * x + b
-      \]
-      \[
-        y = \gamma \, \frac{z - \mu}{\sqrt{\sigma^2 + \varepsilon}} + \beta
-      \]
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Recap of Day 4, Part 2}
+        \[
+          s = \frac{\gamma}{\sqrt{\sigma^2 + \varepsilon}}
+        \]
+        \[
+          W' = s\,W \qquad b' = s\,(b - \mu) + \beta
+        \]
+      \end{block}
     \end{column}
-    \begin{column}{0.50\textwidth}
-      One convolution gives the same $y$:
-      \[
-        s = \frac{\gamma}{\sqrt{\sigma^2 + \varepsilon}}
-      \]
-      \[
-        W' = s\,W \qquad b' = s\,(b - \mu) + \beta
-      \]
+    \begin{column}{0.52\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}L{0.62\linewidth}r@{}}
+        \toprule
+        \textbf{MobileNetV2} & \textbf{Value} \\
+        \midrule
+        Values of the batch normalizations & 68\,224 \\
+        New bias values                    & 17\,056 \\
+        Largest difference, first layer    & $9.5 \times 10^{-7}$ \\
+        \bottomrule
+      \end{tabular}
     \end{column}
   \end{columns}
-  \vskip 0.4em
+  \vskip 0.5em
   \small
   \begin{itemize}
-    \item $\gamma$ and $\beta$ are trained. $\mu$ and $\sigma^2$ are the
-          mean and the variance that the training collected. After the
-          training, all four are constants.
-    \item Each output channel has its own $s$.
-    \item The check on the first layer of MobileNetV2: the largest
-          difference between the two outputs is $9.5 \times 10^{-7}$. The
-          largest output is 3.1.
-    \item The model loses 68\,224 values of its batch normalizations and
-          gets 17\,056 bias values.
+    \item Day 4 derived the fold. Here is what it saves in a real graph:
+          one operator less after each convolution, and one feature map
+          less to write and to read.
+    \item The four values of each channel become one bias value. The
+          largest output of the first layer is 3.1, so the difference is
+          a rounding error.
+    \item The runtime does the fold at the load, or the converter does it
+          at the export. In the lab, you find the result in Netron.
   \end{itemize}
   \keypoint{The folding is constant folding with algebra. After it, the
     batch normalization costs nothing.}
@@ -495,43 +499,17 @@ quantize_static("mnv2_prepared.onnx", "mnv2_int8.onnx", Reader(images),
 \end{lstlisting}
   \small
   \begin{itemize}
-    \item The tool is a part of the Python package of ONNX Runtime. Its
-          function \code{quant\_pre\_process} makes the prepared file.
-    \item The reader gives the calibration images one by one, with the
-          pre-processing of the model. The tool runs the model and records
-          the range of each activation (Day 4).
-    \item The result is an ONNX file with \code{QuantizeLinear} and
+    \item The reader gives the calibration images one by one. The tool
+          records the range of each activation (Day 4, Part 2).
+    \item The result has \code{QuantizeLinear} and
           \code{DequantizeLinear} nodes. The runtime fuses them into
           \code{int8} operators.
+    \item Day 4 showed that the calibration data decides. The method for
+          the range also counts: 71.0 percent with the minimum and the
+          maximum, 74.4 percent with a percentile (\code{float32}: 77.4).
   \end{itemize}
-\end{frame}
-
-\begin{frame}{Measured: the calibration data decides}
-  \small
-  \renewcommand{\arraystretch}{1.25}
-  \begin{tabular}{@{}L{0.48\textwidth}rr@{}}
-    \toprule
-    \textbf{Calibration set} & \textbf{ONNX Runtime} & \textbf{LiteRT} \\
-    \midrule
-    No quantization: \code{float32}     & 77.4 & 77.4 \\
-    100 training images, range from the minimum and the maximum
-                                        & 71.0 & 75.2 \\
-    100 training images, range from a percentile & 74.4 & not measured \\
-    100 images of random noise          & 14.4 & 12.8 \\
-    \bottomrule
-  \end{tabular}
-  \vskip 0.5em
-  \begin{itemize}
-    \item Accuracy in percent of the \code{int8} file, on 500 validation
-          images. The calibration images come from the training set.
-    \item With noise, the tool records ranges that no real image gives. The
-          model is then almost random.
-    \item The method for the range also counts: 3.4 points between two
-          settings of one tool.
-  \end{itemize}
-  \keypoint{The same rule as on Day 4: calibrate with data that looks like
-    the data of the product. Then test the accuracy.}
-  \source{An experiment of this course with Imagenette.}
+  \source{Accuracy on 500 validation images of Imagenette: an experiment
+    of this course.}
 \end{frame}
 
 % -------------------------------------------------------------------- check
@@ -562,34 +540,33 @@ quantize_static("mnv2_prepared.onnx", "mnv2_int8.onnx", Reader(images),
   \keypoint{Do not trust a setting. Look at the graph that runs.}
 \end{frame}
 
-\begin{frame}{The lab of today}
+\begin{frame}{What the lab measures and why}
   \small
   \renewcommand{\arraystretch}{1.25}
   \begingroup\centering
-  \begin{tabular}{@{}lL{0.20\textwidth}rL{0.56\textwidth}@{}}
+  \begin{tabular}{@{}L{0.40\textwidth}L{0.52\textwidth}@{}}
     \toprule
-    & \textbf{Part} & \textbf{Time} & \textbf{You do} \\
+    \textbf{You measure or find} & \textbf{Why: the frames of the lecture} \\
     \midrule
-    A & Setup & 35 min & Start the Raspberry Pi, connect with SSH, and
-                         test the camera. \\
-    B & First inference & 35 min & Run MobileNetV2 with LiteRT on test
-                         images and on the camera. \\
-    C & Export and inspect & 45 min & Export one PyTorch model to ONNX
-                         with a static shape and with a dynamic shape, and
-                         to LiteRT. Find the fused operators in Netron. \\
-    D & Measure & 35 min & Measure the latency for each runtime, thread
-                         count, and precision. \\
+    The latency for each runtime, thread count, and precision
+      & The kernels and the threads of Parts 1 and 2 \\
+    The rate of your model in GFLOP/s, against the peak of the board
+      & The roofline of Part 1 \\
+    The fused operators and the folded batch normalizations in Netron
+      & The graph optimizations of this part \\
+    The static and the dynamic shape of one export
+      & The plan of the runtime (this part) \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.5em
   \begin{itemize}
-    \item You hand in the latency table and one Decision Log entry.
-    \item The check: the table has two runtimes or more, two thread counts
-          or more, and two precisions or more.
-    \item Before Part D, write your prediction for each row. The numbers
-          of the lecture are from an x86 processor. Your table gives the
-          numbers of the Raspberry Pi.
+    \item Each time follows the timing protocol of Day 3: warm-up runs,
+          50 timed runs, the median.
+    \item Write your prediction for each row before you measure. Your table
+          gives the numbers of the Raspberry Pi.
   \end{itemize}
+  \keypoint{The table of the lab replaces the laptop numbers of the
+    lecture with numbers of the board.}
 \end{frame}
 
 % -------------------------------------------------------------------- exercise

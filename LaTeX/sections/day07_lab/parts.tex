@@ -113,7 +113,7 @@ Task B1: not complete. The list shows the raw output values.
     4 & Export to LiteRT, and the operators of the file & 5 min \\
     5 & The graph for each optimization level, and the files in Netron
       & 12 min \\
-    6 & \textbf{Task 3:} fold a batch normalization by hand & 7 min \\
+    6 & \textbf{Task 3:} find the fold of each batch normalization & 7 min \\
     7 and 8 & The same result in each runtime, and the files for the
         board & 3 min \\
     \bottomrule
@@ -206,30 +206,29 @@ Task B1: not complete. The list shows the raw output values.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Part C: Task 3, fold a batch normalization}
-  \[
-    s = \frac{\gamma}{\sqrt{\sigma^2 + \varepsilon}} \qquad
-    W' = s\,W \qquad b' = \beta - s\,\mu
-  \]
+\begin{frame}{Part C: Task 3, find the fold}
   \small
   \begin{itemize}
-    \item The function \code{fold\_batch\_norm} gets the weight of the first
-          convolution and the four tensors of its batch normalization. It
-          returns $W'$ and $b'$.
-    \item The convolution has no bias, so $b = 0$ in the formula of the
-          lecture.
-    \item Each output channel has its own $s$. The weight has the shape
-          (output channels, input channels, height, width). Use
-          \code{s[:, None, None, None]} to multiply each filter by its
+    \item Day 4 derived the fold of a batch normalization into its
+          convolution. The basic level of ONNX Runtime did it for each
+          layer. Find the result.
+    \item \textbf{In Netron:} the first \code{Conv} node of
+          \code{mnv2\_unfused.onnx} has the inputs \code{X} and \code{W}.
+          The same node of \code{mnv2\_level\_basic.onnx} has a third input
+          \code{B}: the bias. Click \code{B}. Write its shape and its first
           value.
-    \item The check runs the two operators of PyTorch, and then one
-          convolution with your $W'$ and $b'$. The task is complete when
-          the largest difference is below 0.0001.
-    \item \textbf{You record:} the largest difference, and the number of
-          values that the model loses and gets.
+    \item \textbf{In the file:} the function \code{first\_conv\_bias}
+          returns the bias of the \code{Conv} node that reads the input
+          \code{image}, or \code{None}.
+    \item The check compares this bias with the formula of Day 4. The task
+          is complete when the unfused file has no bias and the difference
+          is below 0.0001.
+    \item \textbf{You record:} the shape, the first value, the difference,
+          the number of \code{BatchNormalization} nodes before and after,
+          and the values that the model loses and gets.
   \end{itemize}
-  \keypoint{This is the exercise of the lecture, for 32 filters in place of
-    one. The basic level of ONNX Runtime did it for all 52 layers.}
+  \keypoint{The fold of Day 4 is a real step of the runtime. You see it in
+    the graph, and you can check its numbers.}
 \end{frame}
 
 % ------------------------------------------------------------------- Part D
@@ -245,9 +244,11 @@ Task B1: not complete. The list shows the raw output values.
       & 5 min \\
     2 & Task D1: the function \code{median\_latency\_ms} in
         \code{pi/bench.py} & 5 min \\
-    3 & Measure: run the script two times & 10 min \\
-    4 & Fill the latency table, and calculate the three ratios & 10 min \\
-    5 & Compare with your predictions, and write the Decision Log
+    3 & Measure: run the script two times & 8 min \\
+    4 & Fill the latency table, and calculate the three ratios & 7 min \\
+    5 & Roofline: the rate of the model against the peak of the board
+      & 5 min \\
+    6 & Compare with your predictions, and write the Decision Log
       & 5 min \\
     \bottomrule
   \end{tabular}\par\endgroup
@@ -260,8 +261,8 @@ onnxruntime  mnv2_int8.onnx   int8           4       ...        ...
   \begin{itemize}
     \item \code{python pi/bench.py} measures 6 files with 1, 2, and 4
           threads: 18 lines. It also writes \code{results.csv}.
-    \item Task D1: some calls to warm up, then one time for each call, then
-          the median.
+    \item Task D1: the timing protocol of Day 3. Some calls to warm up,
+          then one time for each call, then the median.
   \end{itemize}
 \end{frame}
 
@@ -285,8 +286,10 @@ onnxruntime  mnv2_int8.onnx   int8           4       ...        ...
     \item \textbf{You record:} the latency table, the temperature, the busy
           cores in \code{htop}, and three ratios: threads, precision, and
           runtime.
-    \item If you have time: \code{python pi/bench.py --levels} measures
-          the four optimization levels of ONNX Runtime on the board.
+    \item \textbf{Roofline:} 0.6016 GFLOP divided by your \code{float32}
+          latency in s, for 1 and 4 threads, against the peak of 38.4 and
+          153.6 GFLOP/s.
+    \item Extra: \code{python pi/bench.py --levels} on the board.
   \end{itemize}
   \keypoint{A latency is valid for one model, one runtime, one setting, and
     one device. Write all four next to each number.}

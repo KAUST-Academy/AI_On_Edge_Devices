@@ -111,13 +111,17 @@ The files in Netron:
    activation? Which operator comes before it, and why?
 5. Which level gives the largest gain on your laptop?
 
-Task 3:
+Task 3: find the fold.
 
 | Item | Your result |
 |---|---|
-| Largest difference between the two outputs | |
+| Shape and first value of the input `B` of the first `Conv` node in `mnv2_level_basic.onnx` (Netron) | |
+| Largest difference between this bias and the formula of Day 4 | |
+| `BatchNormalization` nodes before and after the basic level | |
 | Values of all batch normalizations of the model | |
 | Bias values after the folding | |
+
+What does the fold save?
 
 The same result in each runtime (section 7):
 
@@ -172,6 +176,12 @@ Your answers:
 3. With one MAC in each clock cycle, the model needs 125 ms on this board
    (Part 1 of the lecture). How many times faster is your best `float32`
    result?
+4. The roofline. MobileNetV2 needs 300.8 million MACs: 0.6016 GFLOP. Divide
+   by your `float32` latency of LiteRT in seconds, for 1 thread and for 4
+   threads. Which part of the peak do you reach: 38.4 GFLOP/s for one core,
+   153.6 GFLOP/s for 4 cores?
+5. Is your gain from 1 thread to 4 threads near 4? What does the answer say
+   about the regime of the model on this board?
 
 ## Decision Log
 

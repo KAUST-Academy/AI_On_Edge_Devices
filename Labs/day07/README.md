@@ -15,7 +15,7 @@ instructor.
 | A | Setup: start the Raspberry Pi, connect with SSH, and test the camera | 35 min |
 | B | First inference: MobileNetV2 with LiteRT on a test image and on the camera | 35 min |
 | C | Export and inspect: one PyTorch model to ONNX and to LiteRT, and the graphs in Netron | 45 min |
-| D | Measure: the latency for each runtime, thread count, and precision | 35 min |
+| D | Measure: the latency for each runtime, thread count, and precision, and the place of the model on the roofline | 35 min |
 
 ## Hardware
 
@@ -205,7 +205,7 @@ Run the cells in order. The notebook has the detailed instructions.
 | 3 | **Task 2:** export with a dynamic batch size, and a comparison of the two files | 8 min |
 | 4 | Export to LiteRT, and the operators of the file | 5 min |
 | 5 | The graph in ONNX Runtime for each optimization level, and the files in Netron | 12 min |
-| 6 | **Task 3:** fold a batch normalization into a convolution by hand | 7 min |
+| 6 | **Task 3:** find the fold of each batch normalization, in Netron and in the file | 7 min |
 | 7 and 8 | The same result in each runtime, and the files for the Raspberry Pi | 3 min |
 
 In section 5, open the files in Netron and answer the five questions of the
@@ -230,8 +230,9 @@ environment `~/tflite_env`.
 2. **Task D1 (5 min).** Open `pi/bench.py` with `nano`, and complete the
    function `median_latency_ms` at the mark `TODO (student)`: some calls to
    warm up with no measurement, then one time for each call, then the median.
+   This is the timing protocol of Day 3, Part 2.
 
-3. **Measure (10 min).** Close each other program on the Raspberry Pi, but
+3. **Measure (8 min).** Close each other program on the Raspberry Pi, but
    keep `htop` open in its terminal. Run:
 
    ```bash
@@ -247,12 +248,19 @@ environment `~/tflite_env`.
    Run the script a second time. Compare the two runs: the difference is the
    noise of your measurement.
 
-4. **Fill the table (10 min).** Write the latency table in the report. Then
+4. **Fill the table (7 min).** Write the latency table in the report. Then
    calculate the three ratios of the report: the gain from 1 thread to 4
    threads, the gain from `float32` to `int8`, and the ratio between the two
    runtimes.
 
-5. **Compare and decide (5 min).** Compare the results with your predictions
+5. **Roofline (5 min).** Place your model on the roofline of Part 1 of the
+   lecture. MobileNetV2 needs 300.8 million MACs: 0.6016 GFLOP for one
+   image. Divide this number by your `float32` latency of LiteRT in seconds,
+   for 1 thread and for 4 threads. Compare the two rates with the peak of
+   the frame "The Raspberry Pi 5 on this map": 38.4 GFLOP/s for one core,
+   153.6 GFLOP/s for 4 cores. Answer questions 4 and 5 of the report.
+
+6. **Compare and decide (5 min).** Compare the results with your predictions
    and with the numbers of the lecture, which are from an x86 processor.
    Write the Decision Log.
 
@@ -274,6 +282,8 @@ The instructor checks this at the end of the lab:
       counts or more, and two precisions or more.
 - [ ] The report has the five answers of the Netron questions.
 - [ ] The report has a prediction and a result for each question of Part D.
+- [ ] The report gives the rate of the model in GFLOP/s and its part of the
+      peak of the board.
 - [ ] The Decision Log gives numbers and names one trade-off.
 
 ## Decision Log

@@ -90,11 +90,11 @@ Static and dynamic shapes (section 3):
 
 | Question | Your prediction | Result |
 |---|---|---|
-| Is the dynamic file slower for one image? | A little slower | No: 10.9 ms and 11.6 ms. The difference is noise. |
+| Is the dynamic file slower for one image? | A little slower | No: 11.8 ms and 11.8 ms. The difference is noise. |
 | What does the static file do with 2 images? | An error | An error: "Got invalid dimensions for input: image for the following indices index: 0 Got: 2 Expected: 1" |
-| Is a batch of 4 faster for each image than 4 runs with one image? | Yes | No: 11.7 ms for each image. The first run with the new shape needs 60.7 ms, the next runs need 46.8 ms. |
+| Is a batch of 4 faster for each image than 4 runs with one image? | Yes | No: 11.7 ms for each image. The first run with the new shape needs 59.5 ms, the next runs need 46.6 ms. |
 
-The first run with a new shape is 30 percent slower than the next
+The first run with a new shape is 28 percent slower than the next
 runs, because the runtime plans the memory again.
 
 The optimization levels of ONNX Runtime on the laptop (section 5).
@@ -103,10 +103,10 @@ the largest gain.
 
 | Level | Nodes | Load time in s | Latency in ms | Node types |
 |---|---|---|---|---|
-| disabled | 152 | 0.048 | 26.8 | Conv 52, BatchNormalization 52, Clip 35, Add 10 |
-| basic | 100 | 0.095 | 25.4 | Conv 52, Clip 35, Add 10, GlobalAveragePool 1 |
-| extended | 65 | 0.079 | 24.2 | FusedConv 35, Conv 17, Add 10, GlobalAveragePool 1 |
-| all | 56 | 0.084 | 11.6 | Conv 52, GlobalAveragePool 1, ReorderOutput 1, Flatten 1 |
+| disabled | 152 | 0.067 | 27.8 | Conv 52, BatchNormalization 52, Clip 35, Add 10 |
+| basic | 100 | 0.072 | 26.3 | Conv 52, Clip 35, Add 10, GlobalAveragePool 1 |
+| extended | 65 | 0.072 | 25.1 | FusedConv 35, Conv 17, Add 10, GlobalAveragePool 1 |
+| all | 56 | 0.075 | 11.9 | Conv 52, GlobalAveragePool 1, ReorderOutput 1, Flatten 1 |
 
 The files in Netron:
 
@@ -125,13 +125,19 @@ The files in Netron:
    the memory layout gives the large gain. This layout is for an x86
    processor.
 
-Task 3:
+Task 3: find the fold.
 
 | Item | Your result |
 |---|---|
-| Largest difference between the two outputs | 9.5e-07, with a largest output of 3.10 |
+| Shape and first value of the input `B` of the first `Conv` node in `mnv2_level_basic.onnx` (Netron) | (32), -0.0860 |
+| Largest difference between this bias and the formula of Day 4 | 0.0e+00 |
+| `BatchNormalization` nodes before and after the basic level | 52 and 0 |
 | Values of all batch normalizations of the model | 68224 |
 | Bias values after the folding | 17056 |
+
+What the fold saves: 68224 values become 17056 bias
+values, and 52 operators are gone, each with one feature map to
+write and to read.
 
 The same result in each runtime (section 7):
 
@@ -183,6 +189,12 @@ Your answers:
    values of `int8` and only 4 values of `float32`, and the `int8` kernels
    of XNNPACK are made for Arm.
 3. measure in the lab. The method: 125 ms divided by the best `float32` latency.
+4. measure in the lab. The method: 0.6016 GFLOP divided by the latency in seconds.
+   For example, a latency of 30 ms gives 0.6016 / 0.030 = 20.1 GFLOP/s:
+   52 percent of the peak of one core (38.4 GFLOP/s).
+5. measure in the lab. A gain near 4 says that the model is compute-bound on this
+   board. A smaller gain says that a part of the work is memory-bound or
+   not parallel (Part 1 of the lecture, "Measured: more threads").
 
 ## Decision Log
 
