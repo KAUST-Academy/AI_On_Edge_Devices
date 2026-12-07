@@ -78,7 +78,7 @@ give the source of each value:
 | Image classification of MLPerf Tiny, `int8` | 87.0 percent | 10 000 test images of CIFAR-10 | An experiment of this course with LiteRT |
 | The two files of that model | 87.0 percent each | The 200 test images of MLPerf Tiny | An experiment of this course. The published results of MLPerf Tiny v1.2 give the same value. |
 | Keyword spotting of MLPerf Tiny, `int8` | 91.6 percent | The test set of Speech Commands | Published: Banbury et al., "MLPerf Tiny Benchmark", 2021 |
-| Keyword spotting, `float32` file of this lab | not measured | none | `models/README.md` |
+| Keyword spotting of MLPerf Tiny, `float32` reference model | about 92 percent | The test set of Speech Commands | Published: README of `training/keyword_spotting/trained_models/` of MLCommons. The `float32` file of this lab is a different file: `models/README.md` explains it. |
 | MobileNetV2, `float32`, `int8` for LiteRT, `int8` for ONNX Runtime | 77.4, 75.2, and 74.4 percent | 500 images of Imagenette | The Day 7 lab |
 | Your detector | your values | The 100 test images of Day 8 | Your notebook of Day 8 |
 
