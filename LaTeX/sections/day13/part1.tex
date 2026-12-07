@@ -10,8 +10,8 @@
 %    float32) on the 500 Imagenette test images of Day 7, with changes of
 %    the stored images that act like a camera problem; a Python loop with a
 %    memory leak; the size of a labelled sample. All on an x86 processor.
-% 2. The Raspberry Pi documentation (limits of the temperature, the bits of
-%    get_throttled, the speeds of the cooler), as on Day 9.
+% 2. The Raspberry Pi documentation (the bits of get_throttled). Day 9,
+%    Part 3 owns heat and throttling; this part points to it.
 % 3. The textbook (layered monitoring, kinds of drift) and the paper of
 %    Hendrycks and Gimpel (the confidence as a signal of errors).
 
@@ -392,74 +392,6 @@ print(label, probs.max())         # black image: matchstick 0.026
   \end{itemize}
 \end{frame}
 
-% ------------------------------------------------------------------ heat
-\begin{frame}{Heat: from temperature to latency}
-  \begingroup\centering
-  \begin{tikzpicture}[font=\scriptsize, >=stealth,
-      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
-                 align=center, text width=1.75cm, minimum height=1.0cm}]
-    \node[st] (a) at (0,0) {Long load,\\ warm room,\\ dusty fan};
-    \node[st, fill=cardinalred!12] (b) at (2.45,0) {Temperature\\ rises};
-    \node[st, fill=cardinalred!20] (c) at (4.9,0) {80 to 85\,$^\circ$C:\\
-      clock of the cores falls};
-    \node[st, fill=cardinalred!30] (d) at (7.35,0) {Latency rises,\\
-      frame rate falls};
-    \draw[->] (a) -- (b); \draw[->] (b) -- (c); \draw[->] (c) -- (d);
-    \node[darkcyan, align=center] at (2.45,-0.95) {first signal};
-    \node[darkcyan, align=center] at (4.9,-0.95) {\texttt{get\_throttled}
-      bit};
-    \node[darkcyan, align=center] at (7.35,-0.95) {what the user sees};
-  \end{tikzpicture}\par\endgroup
-  \vskip 0.4em
-  \small
-  \begin{itemize}
-    \item Raspberry Pi: between 80 and 85\,$^\circ$C the firmware lowers
-          the clock of the Arm cores in steps. At 85\,$^\circ$C it also
-          lowers the GPU clock.
-    \item The cooler of the Raspberry Pi 5 starts at 50\,$^\circ$C and
-          runs at full speed from 75\,$^\circ$C. A stopped cooler shows
-          as a higher temperature at the same load.
-    \item Day 9: a short run gives a latency that a long run does not
-          keep. A device that runs for days meets the heat.
-  \end{itemize}
-  \keypoint{The temperature rises minutes before the latency. Record the
-    temperature.}
-  \source{Raspberry Pi documentation, ``Frequency management and thermal
-    control'' and ``Cooling''.}
-\end{frame}
-
-% ------------------------------------------------------------------ throttled
-\begin{frame}[fragile]{Read the heat state of a Raspberry Pi}
-\begin{lstlisting}[style=shell]
-cat /sys/class/thermal/thermal_zone0/temp   # millidegrees, no root needed
-vcgencmd measure_temp                        # temp=...'C
-vcgencmd measure_clock arm                   # frequency(0)=... (Hz)
-vcgencmd get_throttled                       # throttled=0x0 when all is well
-\end{lstlisting}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.1}
-  \begin{tabular}{@{}lll@{}}
-    \toprule
-    \textbf{Bit} & \textbf{Now} & \textbf{Since the start} \\
-    \midrule
-    Undervoltage & \code{0x1} & \code{0x10000} \\
-    Arm frequency capped & \code{0x2} & \code{0x20000} \\
-    Throttled & \code{0x4} & \code{0x40000} \\
-    Soft temperature limit & \code{0x8} & \code{0x80000} \\
-    \bottomrule
-  \end{tabular}
-  \vskip 0.4em
-  \small
-  \begin{itemize}
-    \item The ``since the start'' bits stay set. One read each minute
-          catches a short event.
-    \item Undervoltage (a weak power supply) also makes a board slow or
-          unstable. The same command shows it.
-  \end{itemize}
-  \source{Raspberry Pi documentation, ``vcgencmd''. The temperature function
-    of the Day 8 lab reads the first file.}
-\end{frame}
-
 % ------------------------------------------------------------------ leak plot
 \begin{frame}{Memory leak: slow growth}
   \begingroup\centering
@@ -516,6 +448,8 @@ vcgencmd get_throttled                       # throttled=0x0 when all is well
     \toprule
     \textbf{Failure} & \textbf{Effect} & \textbf{Signal} \\
     \midrule
+    Heat (Day 9, Part 3) & The clock falls at 80 to 85\,$^\circ$C; the
+      latency rises & Temperature: it rises minutes before the latency \\
     Disk full & Logs and the message queue stop; the program can fail &
       Free space of the disk (Part 2) \\
     Wrong clock & Wrong time stamps, wrong order of events & Offset to an
