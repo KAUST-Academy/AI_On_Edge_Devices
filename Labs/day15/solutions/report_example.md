@@ -16,7 +16,7 @@ blade.
 
 | No. | Requirement | Number | Test result | Met? |
 |---|---|---|---|---|
-| R1 | Classify the vibration | Recall of "abnormal" at least 0.9 | measure in the lab (session 3) | |
+| R1 | Classify the vibration | Recall of "abnormal" at least 0.9 | measure in the lab (test set: recording session 3) | |
 | R2 | Alarm at the machine | Within 3 s | measure in the lab (10 timed events) | |
 | R3 | Alarm with no network | Works with the router off | measure in the lab | |
 | R4 | Person warning | Within 2 s | measure in the lab (5 walks) | |
@@ -46,8 +46,8 @@ blade.
 
 | Model | Format | File size (bytes) | Accuracy (test set, number of samples) |
 |---|---|---|---|
-| Vibration model, 1512 parameters | `float32` | measure in the lab (estimate: about 8300, the Day 4 model with 4 classes has 8328) | measure in the lab (session 3) |
-| Vibration model, 1512 parameters | `int8` | measure in the lab (estimate: about 5000, the Day 4 model has 4960) | measure in the lab (session 3) |
+| Vibration model, 1512 parameters | `float32` | measure in the lab (estimate: about 8300, the Day 4 model with 4 classes has 8328) | measure in the lab (test set: recording session 3) |
+| Vibration model, 1512 parameters | `int8` | measure in the lab (estimate: about 5000, the Day 4 model has 4960) | measure in the lab (test set: recording session 3) |
 
 ## 5. Benchmark table
 
