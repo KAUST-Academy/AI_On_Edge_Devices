@@ -405,8 +405,8 @@ yolo val model=best_int8.tflite imgsz=320 data=data.yaml
   \begin{itemize}
     \item The four files give the same mAP. An export in \code{float32}
           does not change the accuracy.
-    \item The times are from an x86 processor. NCNN is made for Arm: on a
-          Raspberry Pi, the order can change.
+    \item NCNN is made first for Arm processors. On a Raspberry Pi, the
+          order of the times can change.
     \item This test puts each image into a square of 640 pixels. With the
           rectangle of Part 2, the same model has 0.417. The
           pre-processing is a part of the result.
@@ -414,7 +414,7 @@ yolo val model=best_int8.tflite imgsz=320 data=data.yaml
   \keypoint{After each export, run the validation again with the exported
     file. Equal values are the proof.}
   \source{YOLO11n on 500 images of COCO, an experiment of this course on
-    an x86 processor. The times say nothing about a board.}
+    an x86 processor.}
 \end{frame}
 
 % --------------------------------------------------------------------- int8
@@ -469,8 +469,6 @@ yolo val model=best_int8.tflite imgsz=320 data=data.yaml
         & 53.7 ms \\
     \code{int8}, calibration: 200 photos     & 2.94 MB  & 0.517 & 0.331
         & 55.5 ms \\
-    \code{int8}, calibration: noise          & 2.94 MB  & 0.493 & 0.299
-        & not measured \\
     \code{int8} weights, \code{int16} activations & 3.00 MB & 0.573
         & 0.415 & 2329 ms \\
     \bottomrule
@@ -481,8 +479,9 @@ yolo val model=best_int8.tflite imgsz=320 data=data.yaml
     \item \code{int8} weights alone cost 0.005 of mAP50-95. Full
           \code{int8} costs 0.062 of mAP50 and 0.093 of mAP50-95: the
           boxes lose more than the classes.
-    \item Calibration with noise costs 0.032 more of mAP50-95. Use photos
-          of your application, as on Day 4.
+    \item The calibration photos come from the application, as on Day 4.
+          The detector loses more in the boxes than a classifier loses in
+          its classes.
     \item With \code{int16} activations, the loss is 0.009 of mAP50-95.
           But LiteRT has no fast kernels for them on this processor: the
           network needs 67 times the time of \code{float32}.
@@ -673,35 +672,33 @@ yolo val model=best_int8.tflite imgsz=320 data=data.yaml
     nothing. Write each step in the Decision Log.}
 \end{frame}
 
-\begin{frame}{In the lab}
+\begin{frame}{What the lab measures and why}
   \small
   \renewcommand{\arraystretch}{1.25}
   \begingroup\centering
-  \begin{tabular}{@{}lL{0.24\textwidth}L{0.56\textwidth}@{}}
+  \begin{tabular}{@{}L{0.44\textwidth}L{0.48\textwidth}@{}}
     \toprule
-    \textbf{Part} & \textbf{Topic} & \textbf{Work} \\
+    \textbf{You measure} & \textbf{Why: the frames of the lecture} \\
     \midrule
-    A & Pre-trained models
-      & Run the SSD model and a YOLO model on test images on the
-        Raspberry Pi. \\
-    B & Custom model
-      & Train a YOLO model on a small dataset with two classes, on the
-        laptop or on Colab. \\
-    C & Export and deploy
-      & Export to NCNN and to LiteRT in \code{int8}. Run the live
-        detection with the camera. \\
-    D & Measure
-      & The frame rate for two image sizes and two precisions. The
-        accuracy loss of the \code{int8} model. \\
+    The detections of an SSD model and a YOLO model on test images
+      & The detector structure of Part 1 \\
+    The mAP of your custom YOLO model
+      & The metrics and the labels of Part 2 \\
+    The frame rate for two image sizes and two precisions
+      & The cost of the pixels and the export of this part \\
+    The accuracy loss of the \code{int8} model
+      & The calibration of a detector (this part) \\
     \bottomrule
   \end{tabular}\par\endgroup
   \vskip 0.5em
   \begin{itemize}
+    \item Each time follows the timing protocol of Day 3: warm-up, many
+          timed frames, the median.
     \item The check: the model detects the two classes in the live image,
           and the table has four measured rows.
   \end{itemize}
-  \keypoint{Write your prediction for each row before Part D. Measure these
-    four rows on a Raspberry Pi 5 in the lab.}
+  \keypoint{Write your prediction for each row before you measure. Measure
+    these rows on a Raspberry Pi 5 in the lab.}
 \end{frame}
 
 % -------------------------------------------------------------------- exercise
