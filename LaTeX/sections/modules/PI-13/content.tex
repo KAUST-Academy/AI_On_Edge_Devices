@@ -1,0 +1,747 @@
+% Theory part of the module.
+%
+% Module PI-13 of Section 6.2 of the syllabus: "Quantization and pruning
+% with PyTorch". Type T+L, 120 minutes: 50 minutes of theory and 70 minutes
+% of lab. Use it after Day 7.
+%
+% Sources: the chapter "Image Classification with ExecuTorch" of "Edge AI
+% Engineering" and its script convert_mobv2_xnnpack_int8.py (the four steps
+% of PT2E, the quantizer of the backend, the calibration with real images);
+% Machine Learning Systems, Volume I, chapter 10 (channel pruning changes
+% the next layer, tile sizes, pruning before quantization, the risk of a
+% global threshold); the documentation of torch.export,
+% torch.nn.utils.prune, torchao, and litert-torch (the function calls).
+% The node counts, the observer count, the operators of the LiteRT file,
+% and the QAT result come from an experiment of this course on an x86
+% computer.
+%
+% The module does not teach again: the affine mapping and per-channel
+% scales (Day 4, Parts 1 and 2), calibration (Day 4, Part 2), the
+% straight-through estimator (Day 4, Part 3), magnitude pruning, global
+% thresholds, and the sparse file in the flash (Day 6, Part 1), the export
+% from PyTorch to ONNX and to LiteRT (Day 7, Part 2), activation fusion
+% (Day 7, Part 3), the calibration of ONNX Runtime (Day 7, Part 3). It
+% names the owner day when it uses them.
+%
+% Size: 15 to 25 frames for 50 minutes of theory.
+
+% ---------------------------------------------------------- 1. the recap
+\begin{frame}{Recap of Days 4, 6, and 7: the methods are known}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{4.1cm}L{1.9cm}L{3.7cm}@{}}
+    \toprule
+    Method & Learned on & Tool of that day \\
+    \midrule
+    Post-training quantization, calibration & Day 4, Part 2 &
+      LiteRT converter, representative dataset \\
+    Quantization-aware training & Day 4, Part 3 & fake quantization in Keras \\
+    Magnitude, global, and structured pruning & Day 6, Part 1 &
+      a numpy mask, a Keras callback \\
+    Export from PyTorch to ONNX and LiteRT & Day 7, Part 2 &
+      \code{torch.onnx.export}, \code{litert-torch} \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item This module adds no new method. It does the same steps with the
+          tools of PyTorch.
+    \item A team that trains in PyTorch does not go back to Keras for the
+          compression. The model must leave PyTorch already compressed.
+  \end{itemize}
+  \keypoint{Same methods, new tools: PT2E for quantization,
+    \code{torch.nn.utils.prune} for pruning.}
+\end{frame}
+
+% ------------------------------------------------------------ 2. two paths
+\begin{frame}{Two paths to one LiteRT file}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      b/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                align=center, minimum height=0.75cm, text width=1.85cm},
+      k/.style={draw=cardinalred, rounded corners=2pt, fill=cardinalred!8,
+                align=center, minimum height=0.75cm, text width=1.85cm},
+      p/.style={draw=darkcyan, rounded corners=2pt, fill=darkcyan!8,
+                align=center, minimum height=0.75cm, text width=1.85cm}]
+    \node[anchor=west, font=\scriptsize\bfseries] at (-1.6,1.55) {Keras (Days 3, 4, 6)};
+    \node[b] (k1) at (0,0.9)   {Keras model};
+    \node[k] (k2) at (2.6,0.9) {converter: \code{int8} with a dataset};
+    \node[b] (k3) at (5.2,0.9) {\code{.tflite}};
+    \draw[->] (k1) -- (k2);
+    \draw[->] (k2) -- (k3);
+    \node[anchor=west, font=\scriptsize\bfseries] at (-1.6,-0.15) {PyTorch (this module)};
+    \node[b] (p1) at (0,-0.8)   {\code{nn.Module}};
+    \node[p] (p2) at (2.6,-0.8) {prune, then PT2E: \code{int8} graph};
+    \node[b] (p3) at (5.2,-0.3) {\code{.onnx}};
+    \node[b] (p4) at (5.2,-1.3) {\code{.tflite}};
+    \node[b] (p5) at (7.8,-0.8) {runtime on the board};
+    \draw[->] (p1) -- (p2);
+    \draw[->] (p2.east) -- (p3.west);
+    \draw[->] (p2.east) -- (p4.west);
+    \draw[->] (p3.east) -- (p5.west);
+    \draw[->] (p4.east) -- (p5.west);
+    \draw[->] (k3.east) -| (p5.north);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \small
+  \begin{itemize}
+    \item In the Keras path, the converter quantizes. The model in Keras
+          stays \code{float32}.
+    \item In the PyTorch path, the model is quantized \emph{before} the
+          export. The exporter only writes the result into a file.
+    \item The \code{int8} graph is one source for two formats: ONNX for
+          ONNX Runtime, \code{.tflite} for LiteRT.
+  \end{itemize}
+  \keypoint{PyTorch compresses the model in PyTorch. The exporter writes
+    what it receives.}
+\end{frame}
+
+% ----------------------------------------------------------- 3. the tools
+\begin{frame}{The compression tools of PyTorch}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{3.9cm}L{3.0cm}L{2.8cm}@{}}
+    \toprule
+    Tool & What it does & Note \\
+    \midrule
+    \code{torch.nn.utils.prune} & pruning with masks & part of PyTorch \\
+    \code{torch.export} & captures the model as a graph & input of PT2E and
+      of the exporters \\
+    torchao: \code{prepare\_pt2e}, \code{convert\_pt2e} & PTQ and QAT on the
+      graph & \code{litert-torch} installs it \\
+    the quantizer of a runtime & selects the operators for \code{int8} &
+      one for each runtime \\
+    \code{torch.ao.quantization} & the older API (eager mode, FX mode) &
+      do not start new code with it \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item Old tutorials import \code{prepare\_pt2e} from
+          \code{torch.ao.quantization}. PyTorch 2.13 does not have it there:
+          import it from \code{torchao.quantization.pt2e}.
+    \item ONNX Runtime can also quantize an ONNX file, after PyTorch
+          (Day 7, Part 3).
+  \end{itemize}
+  \keypoint{Pruning is in PyTorch. Quantization of a graph is in torchao,
+    with the quantizer of the runtime.}
+\end{frame}
+
+% --------------------------------------------------------- 4. torch.export
+\begin{frame}[fragile]{\code{torch.export}: the graph that PT2E changes}
+  \small
+\begin{lstlisting}[style=python]
+batch = torch.export.Dim("batch")
+graph = torch.export.export(model, (images[:2],),
+                            dynamic_shapes=({0: batch},)).module()
+print(graph.code)        # Python code of the graph: one line per operator
+\end{lstlisting}
+  \begin{itemize}
+    \item The export traces the model once and records each operator:
+          \code{aten.conv2d}, \code{aten.relu}, \code{aten.linear}. The
+          Python class and its \code{if} statements are gone.
+    \item The shapes are static by default. Without \code{dynamic\_shapes},
+          the graph accepts only the batch size of the example, and a batch
+          of 100 calibration images stops with
+          \code{Guard failed: input.size()[0] == 1}.
+    \item PT2E inserts new nodes into this graph. The exporters of Day 7
+          read the changed graph.
+  \end{itemize}
+  \keypoint{PT2E works on a captured graph, not on the Python class of the
+    model.}
+\end{frame}
+
+% ------------------------------------------------------ 5. the four steps
+\begin{frame}{Post-training quantization with PT2E: four steps}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      s/.style={draw=darkcyan, rounded corners=2pt, fill=darkcyan!8,
+                align=center, minimum height=1.0cm, text width=2.15cm},
+      o/.style={font=\tiny, align=center, text width=1.9cm, text=coolgray}]
+    \node[s] (a) at (0,0)   {1. capture\\{\ttfamily\scriptsize torch.export}};
+    \node[s] (b) at (2.55,0) {2. prepare\\{\ttfamily\scriptsize prepare\_pt2e}};
+    \node[s] (c) at (5.1,0) {3. calibrate\\1000 images};
+    \node[s] (d) at (7.65,0) {4. convert\\{\ttfamily\scriptsize convert\_pt2e}};
+    \foreach \x/\y in {a/b, b/c, c/d} {\draw[->] (\x) -- (\y);}
+    \node[o] at (0,-0.95)   {graph of ATen operators};
+    \node[o] at (2.55,-0.95) {observers on the tensors that the quantizer selects};
+    \node[o] at (5.1,-0.95) {each observer records its minimum and maximum};
+    \node[o] at (7.65,-0.95) {quantize and dequantize nodes with the scales};
+    \node[draw=coolgray, rounded corners=2pt, fill=boxgray, font=\scriptsize,
+          align=center, text width=2.15cm] (q) at (2.55,1.35) {quantizer of the runtime};
+    \draw[->] (q) -- (b);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \small
+  \begin{itemize}
+    \item Step 3 is the calibration of Day 4, Part 2. It needs real images
+          with the same preprocessing as the inference, no label, and no
+          gradient.
+    \item The quantizer decides the scheme before the calibration: here
+          symmetric \code{int8}, one scale for each output channel of a
+          weight, one scale for each activation tensor.
+  \end{itemize}
+  \keypoint{Capture, prepare, calibrate, convert. Only step 3 needs data.}
+  \source{\emph{Edge AI Engineering: Raspberry Pi}, chapter
+    ``Image Classification with ExecuTorch''.}
+\end{frame}
+
+% ------------------------------------------------- 6. quantizer = backend
+\begin{frame}{The quantizer belongs to the runtime}
+  \small
+  \begin{itemize}
+    \item Each runtime has its own \code{int8} kernels. Its quantizer marks
+          only the patterns that it can run in \code{int8}, for example
+          ``convolution and ReLU'' as one unit.
+    \item A model for LiteRT uses the quantizer of \code{litert-torch}. A
+          model for ExecuTorch uses the quantizer of its XNNPACK backend.
+          The four steps stay the same.
+    \item With the wrong quantizer, the conversion fails, or the runtime
+          runs some operators in \code{float32} again.
+  \end{itemize}
+  \vskip 0.4em
+  \begingroup\centering
+  \setlength{\tabcolsep}{4pt}
+  \footnotesize
+  \begin{tabular}{@{}L{2.0cm}L{2.9cm}L{4.8cm}@{}}
+    \toprule
+    Runtime & Quantizer & Package \\
+    \midrule
+    LiteRT & \code{PT2EQuantizer} & \code{litert\_torch.quantize} \\
+    ExecuTorch & \code{XNNPACKQuantizer} &
+      \code{executorch.backends.xnnpack} \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.4em
+  \small
+  Both use \code{get\_symmetric\_quantization\_config(is\_per\_channel=True)}.
+  \keypoint{Select the quantizer of the runtime that runs the file.}
+  \source{\emph{Edge AI Engineering: Raspberry Pi}, chapter
+    ``Image Classification with ExecuTorch''.}
+\end{frame}
+
+% --------------------------------------------------------- 7. observers
+\begin{frame}{After \code{prepare\_pt2e}: 13 observers in the CNN}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      l/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                align=center, minimum height=0.6cm, minimum width=1.15cm},
+      ob/.style={circle, draw=cardinalred, fill=cardinalred!12, inner sep=1.2pt,
+                 font=\tiny}]
+    \node[l] (in) at (0,0) {image};
+    \node[ob] (o0) at (0.95,0) {o};
+    \node[l] (c1) at (2.0,0) {conv};
+    \node[l] (r1) at (3.35,0) {ReLU};
+    \node[ob] (o2) at (4.3,0) {o};
+    \node[l] (p1) at (5.25,0) {pool};
+    \node[ob] (o3) at (6.2,0) {o};
+    \node[l] (c2) at (7.25,0) {conv};
+    \node at (8.25,0) {\dots};
+    \node[l] (w1) at (2.0,1.1) {weight};
+    \node[ob] (o1) at (2.0,0.55) {o};
+    \node[l] (w2) at (7.25,1.1) {weight};
+    \node[ob] (o4) at (7.25,0.55) {o};
+    \draw[->] (in) -- (o0); \draw[->] (o0) -- (c1); \draw[->] (c1) -- (r1);
+    \draw[->] (r1) -- (o2); \draw[->] (o2) -- (p1); \draw[->] (p1) -- (o3);
+    \draw[->] (o3) -- (c2); \draw[->] (w1) -- (o1); \draw[->] (o1) -- (c1);
+    \draw[->] (w2) -- (o4); \draw[->] (o4) -- (c2);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item An observer \tikz[baseline=-0.6ex]\node[circle, draw=cardinalred,
+          fill=cardinalred!12, inner sep=1.2pt, font=\tiny]{o}; records the
+          range of one tensor during the calibration.
+    \item The CNN of Day 6 gets 13 observers: the input, the 4 weights, and
+          the outputs of 8 layers (3 ReLU, 2 max pooling, the average
+          pooling, the flatten, the linear layer).
+    \item No observer sits between a convolution and its ReLU. The quantizer
+          treats the pair as one unit: the runtime fuses them (Day 7,
+          Part 3).
+  \end{itemize}
+  \keypoint{The observers show where the runtime will round to
+    \code{int8}.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ---------------------------------------------------------- 8. PTQ code
+\begin{frame}[fragile]{Post-training quantization in code}
+  \small
+\begin{lstlisting}[style=python]
+from torchao.quantization.pt2e.quantize_pt2e import prepare_pt2e, convert_pt2e
+from litert_torch.quantize.pt2e_quantizer import (
+    PT2EQuantizer, get_symmetric_quantization_config)
+
+quantizer = PT2EQuantizer().set_global(
+    get_symmetric_quantization_config(is_per_channel=True))
+prepared = prepare_pt2e(graph, quantizer)        # graph: torch.export
+with torch.no_grad():
+    for i in range(0, 1000, 100):                # 1000 training images
+        prepared(torch.from_numpy(images[i:i + 100]))
+quantized = convert_pt2e(prepared)
+\end{lstlisting}
+  \begin{itemize}
+    \item The calibration loop is a normal forward pass. No optimizer, no
+          loss, no label.
+    \item \code{quantized} is a PyTorch module. Test its accuracy in
+          PyTorch before the export.
+  \end{itemize}
+  \keypoint{Ten lines from a float model to an \code{int8} graph.}
+  \source{\emph{Edge AI Engineering: Raspberry Pi}, script
+    \code{convert\_mobv2\_xnnpack\_int8.py}.}
+\end{frame}
+
+% ------------------------------------------------- 9. quantize/dequantize
+\begin{frame}{After \code{convert\_pt2e}: quantize and dequantize nodes}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      l/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                align=center, minimum height=0.6cm, minimum width=1.0cm},
+      q/.style={draw=darkcyan, rounded corners=2pt, fill=darkcyan!10,
+                align=center, minimum height=0.6cm, minimum width=0.6cm}]
+    \node[l] (in) at (0,0) {image};
+    \node[q] (q0) at (1.1,0) {Q};
+    \node[q] (d0) at (2.0,0) {DQ};
+    \node[l] (c1) at (3.3,0) {conv\\[-2pt]\tiny float};
+    \node[l] (r1) at (4.7,0) {ReLU};
+    \node[q] (q1) at (5.8,0) {Q};
+    \node[q] (d1) at (6.7,0) {DQ};
+    \node[l] (p1) at (7.9,0) {pool};
+    \node[l] (w) at (3.3,1.6) {weight \code{int8}};
+    \node[q] (dw) at (3.3,0.8) {DQ};
+    \draw[->] (in) -- (q0); \draw[->] (q0) -- (d0); \draw[->] (d0) -- (c1);
+    \draw[->] (c1) -- (r1); \draw[->] (r1) -- (q1); \draw[->] (q1) -- (d1);
+    \draw[->] (d1) -- (p1); \draw[->] (w) -- (dw); \draw[->] (dw) -- (c1);
+    \draw[darkcyan] (1.65,-0.42) -- (1.65,-0.55) -- (6.15,-0.55)
+      -- (6.15,-0.42);
+    \node[font=\scriptsize, text=darkcyan] at (3.9,-0.8)
+      {one \code{int8} kernel in the runtime};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.3em
+  \small
+  \begin{itemize}
+    \item Q rounds a tensor to \code{int8} with its scale and zero point. DQ
+          turns it back into \code{float32}. In PyTorch, the convolution
+          still runs in \code{float32} on values that were rounded.
+    \item The CNN has 9 Q and 9 DQ nodes for the activations, and 4 DQ
+          nodes with one scale for each channel for the weights.
+    \item The runtime finds the pattern ``DQ, operator, Q'' and runs one
+          \code{int8} kernel with integer arithmetic (Day 4, Part 1).
+  \end{itemize}
+  \keypoint{The converted graph simulates \code{int8}. The runtime makes it
+    real.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------ 10. fold_quantize
+\begin{frame}{\code{fold\_quantize}: two forms of the same weight}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      l/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                align=center, minimum height=0.6cm, text width=1.7cm},
+      q/.style={draw=darkcyan, rounded corners=2pt, fill=darkcyan!10,
+                align=center, minimum height=0.6cm, minimum width=0.6cm}]
+    \node[font=\scriptsize\bfseries, anchor=west] at (-1.0,1.0)
+      {\code{fold\_quantize=True} (the default)};
+    \node[l] (a1) at (0,0.4) {weight \code{int8}};
+    \node[q] (a2) at (1.75,0.4) {DQ};
+    \node[l, text width=1.0cm] (a3) at (3.1,0.4) {conv};
+    \draw[->] (a1) -- (a2); \draw[->] (a2) -- (a3);
+    \node[font=\scriptsize, anchor=west, align=left] at (4.1,0.4)
+      {1 byte for each weight. For the ONNX exporter.};
+    \node[font=\scriptsize\bfseries, anchor=west] at (-1.0,-0.45)
+      {\code{fold\_quantize=False}};
+    \node[l] (b1) at (0,-1.05) {weight \code{float32}};
+    \node[q] (b2) at (1.75,-1.05) {Q};
+    \node[q] (b3) at (2.45,-1.05) {DQ};
+    \node[l, text width=1.0cm] (b4) at (3.6,-1.05) {conv};
+    \draw[->] (b1) -- (b2); \draw[->] (b2) -- (b3); \draw[->] (b3) -- (b4);
+    \node[font=\scriptsize, anchor=west, align=left] at (4.6,-1.05)
+      {4 bytes for each weight.\\For the converter of \code{litert-torch}.};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item The converter of \code{litert-torch} quantizes the weights
+          itself. It stops with an error on \code{int8} weights:
+          \code{uniform\_dequantize ... got 'tensor<16x1x3x3xi8>'}.
+    \item The ONNX exporter writes the graph as it is. Folded weights give
+          a small file. Unfolded weights give a file with \code{float32}
+          weights \emph{and} the extra nodes.
+    \item The ONNX exporter of PyTorch also writes about 1 KB of debug text
+          for each node. A graph with Q and DQ nodes has three times more
+          nodes. Remove this text before you compare file sizes.
+  \end{itemize}
+  \keypoint{Convert twice: folded for ONNX, unfolded for LiteRT.}
+\end{frame}
+
+% ------------------------------------------------- 11. the int8 LiteRT file
+\begin{frame}[fragile]{The \code{int8} LiteRT file}
+  \small
+\begin{lstlisting}[style=python]
+import litert_torch
+from litert_torch.quantize.quant_config import QuantConfig
+unfolded = convert_pt2e(prepared, fold_quantize=False)
+litert_torch.convert(unfolded, (example,),
+    quant_config=QuantConfig(pt2e_quantizer=quantizer)).export("cnn_int8.tflite")
+\end{lstlisting}
+  \begin{itemize}
+    \item The input and the output are \code{int8}. The input has the scale
+          0.00392 (about 1/255) and the zero point $-128$. The application
+          quantizes each image before \code{invoke()}.
+    \item The first convolution has one input channel. The converter writes
+          it as \code{DEPTHWISE\_CONV\_2D}.
+    \item The global average pooling runs in \code{float32}: a
+          \code{DEQUANTIZE}, a \code{SUM}, a \code{MUL}, and a
+          \code{QUANTIZE}. All other operators are \code{int8}.
+  \end{itemize}
+  \keypoint{Read the operators of each \code{int8} file. One operator in
+    \code{float32} can hide in the graph.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------------- 12. QAT
+\begin{frame}[fragile]{Quantization-aware training with PT2E}
+  \small
+  Day 4, Part 3 gives the method: fake quantization in the forward pass and
+  the straight-through estimator in the backward pass. PT2E has the same
+  four steps, with training in place of the calibration:
+\begin{lstlisting}[style=python]
+from executorch.backends.xnnpack.quantizer.xnnpack_quantizer import (
+    XNNPACKQuantizer, get_symmetric_quantization_config)
+quantizer = XNNPACKQuantizer().set_global(get_symmetric_quantization_config(
+    is_per_channel=True, is_qat=True))
+prepared = prepare_qat_pt2e(graph, quantizer)
+move_exported_model_to_train(prepared)   # from torchao.quantization.pt2e
+# ... one epoch with Adam, learning rate 0.0001 ...
+move_exported_model_to_eval(prepared)
+quantized = convert_pt2e(prepared)
+\end{lstlisting}
+  \begin{itemize}
+    \item A captured graph has no \code{model.train()}. The two functions
+          switch the mode of the graph.
+    \item The CNN of Day 6: \code{float32} 88.94, PTQ 88.92, QAT after one
+          epoch 89.29 percent. PTQ is enough for this model.
+    \item The quantizer of \code{litert-torch} 0.9.4 does not run
+          \code{prepare\_qat\_pt2e}. The XNNPACK quantizer of ExecuTorch
+          does.
+  \end{itemize}
+  \keypoint{Use QAT only when PTQ loses too much accuracy.}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------------ 13. mask and hook
+\begin{frame}{\code{torch.nn.utils.prune}: a mask and a hook}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      t/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                align=center, minimum height=0.6cm, text width=2.0cm},
+      h/.style={draw=cardinalred, rounded corners=2pt, fill=cardinalred!8,
+                align=center, minimum height=0.6cm, text width=2.1cm}]
+    \node[t] (wo) at (0,0.55) {\code{weight\_orig}\\[-2pt]\tiny parameter};
+    \node[t] (wm) at (0,-0.55) {\code{weight\_mask}\\[-2pt]\tiny buffer, 0 or 1};
+    \node[h] (hk) at (3.0,0) {hook before each forward: product};
+    \node[t] (w) at (6.0,0) {\code{weight}\\[-2pt]\tiny a plain tensor};
+    \node[t, text width=1.2cm] (cv) at (8.2,0) {conv};
+    \draw[->] (wo) -- (hk); \draw[->] (wm) -- (hk); \draw[->] (hk) -- (w);
+    \draw[->] (w) -- (cv);
+    \node[font=\tiny, text=coolgray] at (0,1.25) {the optimizer updates it};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item \code{prune.l1\_unstructured(conv, "weight", amount=0.5)} renames
+          the parameter to \code{weight\_orig} and adds the buffer
+          \code{weight\_mask}. The hook computes
+          $\code{weight} = \code{weight\_orig} \odot \code{weight\_mask}$.
+    \item During the fine-tuning, the gradient of a pruned weight is 0, so
+          the weight stays 0. The Keras lab of Day 6 needed a callback that
+          applied the mask again after each batch.
+    \item A second call adds a new mask on top of the first one. Iterative
+          pruning (Day 6, Part 1) is a loop of calls and fine-tuning.
+  \end{itemize}
+  \keypoint{The mask keeps the zeros during the training. No callback is
+    necessary.}
+\end{frame}
+
+% ---------------------------------------------------- 14. global pruning
+\begin{frame}[fragile]{Global magnitude pruning in code}
+\begin{lstlisting}[style=python]
+import torch.nn.utils.prune as prune
+layers = [(model[0], "weight"), (model[3], "weight"),
+          (model[6], "weight"), (model[10], "weight")]
+prune.global_unstructured(layers, pruning_method=prune.L1Unstructured,
+                          amount=0.8)
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item One threshold for the four tensors together: the global threshold
+          of Day 6, Part 1. The bias values stay.
+    \item The share of zeros is different in each layer. The large third
+          convolution loses more than the small first convolution.
+    \item A global threshold can empty a small layer that the network needs.
+          Look at the share of each layer after the call.
+  \end{itemize}
+  \keypoint{\code{global\_unstructured} applies one threshold to many
+    layers. Check each layer after the call.}
+  \source{\emph{Machine Learning Systems}, Volume I, chapter 10.}
+\end{frame}
+
+% ------------------------------------------------------ 15. prune.remove
+\begin{frame}[fragile]{\code{prune.remove}: make the pruning permanent}
+\begin{lstlisting}[style=python]
+for module in model.modules():
+    if isinstance(module, (nn.Conv2d, nn.Linear)) and prune.is_pruned(module):
+        prune.remove(module, "weight")
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{prune.remove} computes the product one last time, stores it
+          as \code{weight}, and deletes \code{weight\_orig}, the mask, and
+          the hook.
+    \item Call it after the fine-tuning and before the export. The exporters
+          expect one tensor \code{weight}.
+    \item The zeros stay. The exported file stores each zero as a
+          \code{float32} value or an \code{int8} value: the file keeps its
+          size. Only gzip sees the zeros (Day 6, Part 1).
+  \end{itemize}
+  \keypoint{Unstructured pruning in PyTorch gives the same file size as in
+    Keras: the runtimes use dense kernels.}
+\end{frame}
+
+% --------------------------------------------- 16. ln_structured is a mask
+\begin{frame}[fragile]{Structured pruning with a mask: the shape stays}
+\begin{lstlisting}[style=python]
+prune.ln_structured(model[3], "weight", amount=0.5, n=1, dim=0)
+print(model[3].weight.shape)        # torch.Size([32, 16, 3, 3])
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{dim=0} selects whole filters, \code{n=1} ranks them by their
+          L1 norm, and half of the 32 filters become 0.
+    \item The tensor keeps 32 filters. The next convolution still reads
+          32 channels, and half of them are 0.
+    \item The file, the RAM of the activations, and the number of operations
+          do not change. The mask shows \emph{which} filters to remove, but
+          it removes nothing.
+  \end{itemize}
+  \vskip 0.3em
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \foreach \i in {0,...,15} {
+      \fill[darkcyan!35] (\i*0.32,0) rectangle ++(0.26,0.4);
+      \fill[boxgray] (5.12+\i*0.32,0) rectangle ++(0.26,0.4);
+      \draw[coolgray] (5.12+\i*0.32,0) rectangle ++(0.26,0.4);
+    }
+    \node[anchor=north] at (2.5,-0.05) {16 filters with weights};
+    \node[anchor=north] at (7.6,-0.05) {16 filters of zeros, still stored};
+  \end{tikzpicture}\par\endgroup
+  \keypoint{A structured mask finds the filters. A new, smaller model removes
+    them.}
+\end{frame}
+
+% ------------------------------------------------ 17. remove a filter
+\begin{frame}{Remove a filter: three tensors change}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth]
+    % conv k weight: rows = filters
+    \node[anchor=south, font=\scriptsize\bfseries] at (0.8,1.55) {conv $k$: weight};
+    \foreach \i in {0,...,5} {
+      \pgfmathsetmacro{\c}{\i==2 ? "cardinalred!45" : "darkcyan!25"}
+      \fill[\c] (0,1.25-\i*0.25) rectangle ++(1.6,0.22);
+    }
+    \node[anchor=east, font=\tiny] at (-0.05,0.75) {filter $j$};
+    \draw[->, cardinalred] (-0.6,0.73) -- (-0.05,0.73);
+    % bias
+    \node[anchor=south, font=\scriptsize\bfseries] at (2.6,1.55) {bias};
+    \foreach \i in {0,...,5} {
+      \pgfmathsetmacro{\c}{\i==2 ? "cardinalred!45" : "darkcyan!25"}
+      \fill[\c] (2.45,1.25-\i*0.25) rectangle ++(0.3,0.22);
+    }
+    % next layer weight: columns = input channels
+    \node[anchor=south, font=\scriptsize\bfseries] at (5.4,1.55) {next layer: weight};
+    \foreach \i in {0,...,5} {
+      \pgfmathsetmacro{\c}{\i==2 ? "cardinalred!45" : "darkcyan!25"}
+      \fill[\c] (4.4+\i*0.34,0) rectangle ++(0.3,1.47);
+    }
+    \node[anchor=north, font=\tiny] at (5.25,-0.02) {input channel $j$};
+    \node[font=\scriptsize, align=left, anchor=west] at (7.0,0.75)
+      {row $j$, value $j$,\\and column $j$ go};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.4em
+  \small
+  \begin{itemize}
+    \item Filter $j$ of layer $k$ makes output channel $j$. The next layer
+          reads it as input channel $j$. Remove all three parts, or the shapes
+          do not agree.
+    \item After the last convolution, the next layer is the linear layer: a
+          column of its weight goes.
+    \item Keep the number of filters a multiple of 4 or 8. The SIMD kernels
+          process channels in groups (Day 7, Part 1).
+  \end{itemize}
+  \keypoint{A removed filter changes two layers: its own and the next one.}
+  \source{\emph{Machine Learning Systems}, Volume I, chapter 10.}
+\end{frame}
+
+% ------------------------------------------------ 18. dependency graph
+\begin{frame}{Larger networks: a graph of dependencies}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      l/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                align=center, minimum height=0.6cm, minimum width=1.3cm}]
+    \node[l] (a) at (0,0) {conv A};
+    \node[l] (b) at (2.4,0.6) {conv B};
+    \node[l] (c) at (4.8,0.6) {conv C};
+    \node[circle, draw=cardinalred, inner sep=1pt] (add) at (6.6,0) {$+$};
+    \node[l] (d) at (8.3,0) {conv D};
+    \draw[->] (a) -- (b); \draw[->] (b) -- (c); \draw[->] (c) -- (add);
+    \draw[->] (a.south) |- (3.6,-0.6) -| (add.south);
+    \draw[->] (add) -- (d);
+    \node[font=\tiny, text=cardinalred, align=center] at (3.6,-0.95)
+      {skip connection: A and C must keep the same channels};
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item In the CNN of Day 6, each layer feeds only the next layer. A loop
+          over the three convolutions finds all tensors to change. The lab
+          writes this loop.
+    \item A residual block adds two branches (Day 1, Part 2). A filter of
+          conv A can go only if the same channel of conv C goes too, and the
+          channel of conv D too.
+    \item The package Torch-Pruning builds this graph of dependencies from
+          the model and removes the coupled channels together.
+  \end{itemize}
+  \keypoint{In a network with skip connections, prune groups of coupled
+    channels, not one layer.}
+  \source{G. Fang et al., ``DepGraph: Towards Any Structural Pruning'',
+    CVPR 2023.}
+\end{frame}
+
+% ----------------------------------------------------- 19. the order
+\begin{frame}{The order of the steps}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      s/.style={draw=darkcyan, rounded corners=2pt, fill=darkcyan!8,
+                align=center, minimum height=0.85cm, text width=1.35cm}]
+    \node[s] (a) at (0,0)    {trained float model};
+    \node[s] (b) at (1.65,0) {prune};
+    \node[s] (c) at (3.3,0)  {fine-tune};
+    \node[s] (d) at (4.95,0) {make permanent};
+    \node[s] (e) at (6.6,0)  {quantize: PTQ or QAT};
+    \node[s] (f) at (8.25,0) {export, measure};
+    \foreach \x/\y in {a/b, b/c, c/d, d/e, e/f} {\draw[->] (\x) -- (\y);}
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item \textbf{Prune before you quantize.} The fine-tuning changes the
+          weights. A calibration before it records ranges that are no
+          longer true.
+    \item \textbf{Make the pruning permanent before the capture.}
+          \code{torch.export} must see one tensor \code{weight}, not a hook.
+    \item \textbf{Measure the accuracy after each step,} in PyTorch and in
+          the exported file. The table of the lab has both columns.
+  \end{itemize}
+  \keypoint{Prune, fine-tune, make permanent, quantize, export. Measure
+    after each step.}
+  \source{\emph{Machine Learning Systems}, Volume I, chapter 10.}
+\end{frame}
+
+% ------------------------------------------- 20. Keras and PyTorch paths
+\begin{frame}{The Keras path and the PyTorch path}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{2.1cm}L{3.3cm}L{4.3cm}@{}}
+    \toprule
+    Step & Keras (Days 3, 4, 6) & PyTorch (this module) \\
+    \midrule
+    The graph & the converter traces the model & \code{torch.export} \\
+    PTQ & converter flags and a representative dataset &
+      \code{prepare\_pt2e}, a loop, \code{convert\_pt2e} \\
+    QAT & fake quantization written in Keras (Day 4 lab) &
+      \code{prepare\_qat\_pt2e} and a training loop \\
+    Unstructured pruning & a numpy mask and a callback (Day 6 lab) &
+      \code{prune.global\_unstructured}, \code{prune.remove} \\
+    Structured pruning & a smaller model and a copy of the weights &
+      the same: a smaller model and a copy \\
+    Output & \code{.tflite} & \code{.onnx} and \code{.tflite} from one
+      graph \\
+    Quantized where & in the converter & in PyTorch, before the export \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item The methods give the same kind of result on both paths. The lab
+          compares the numbers of the same CNN with your Day 6 report.
+  \end{itemize}
+  \keypoint{The tools differ. The decisions stay: which method, how much,
+    and in which order.}
+\end{frame}
+
+% ------------------------------------------------------- 21. exercise
+\begin{frame}{Exercise: remove filters from the CNN of Day 6}
+  \begin{exerciseblock}
+    \small The CNN has three convolutions with 3 by 3 kernels and 16, 32,
+    and 64 filters, a global average pooling, and a linear layer with
+    10 outputs. It has 23\,946 parameters. You remove 8 of the 32 filters of
+    the \emph{second} convolution.
+    \begin{enumerate}
+      \item Which tensors change shape? Give the old and the new shape of
+            each one.
+      \item How many parameters does the new model have?
+      \item You quantize the new model to \code{int8}. About how many bytes
+            do its weights need in the file?
+      \item Why must the pruning be permanent before the capture with
+            \code{torch.export}?
+    \end{enumerate}
+  \end{exerciseblock}
+\end{frame}
+
+\begin{frame}{Answer: remove filters from the CNN of Day 6}
+  \begin{answerblock}
+    \small
+    \begin{enumerate}
+      \item Three tensors. The weight of the second convolution: from
+            $32 \times 16 \times 3 \times 3$ to $24 \times 16 \times 3 \times 3$.
+            Its bias: from 32 to 24. The weight of the third convolution:
+            from $64 \times 32 \times 3 \times 3$ to
+            $64 \times 24 \times 3 \times 3$. The linear layer does not
+            change: the third convolution keeps 64 filters.
+      \item Second convolution: $24 \cdot 16 \cdot 9 + 24 = 3480$ in place of
+            4640. Third convolution: $64 \cdot 24 \cdot 9 + 64 = 13\,888$ in
+            place of 18\,496. Total: $23\,946 - 1160 - 4608 = 18\,178$.
+      \item About 18 KB: one byte for each weight. The bias values stay
+            32-bit integers, and the scales add a few hundred bytes.
+      \item \code{torch.export} would capture the hook and the product
+            $\code{weight\_orig} \odot \code{weight\_mask}$ as operators of
+            the graph. \code{prune.remove} leaves one plain tensor.
+    \end{enumerate}
+  \end{answerblock}
+\end{frame}
+
+% --------------------------------------------- 22. what the lab measures
+\begin{frame}{What the lab measures and why}
+  \small
+  \begin{itemize}
+    \item \textbf{Part A.} The baseline in PyTorch and its two files: the
+          reference row, next to your Day 6 baseline.
+    \item \textbf{Part B.} PTQ with PT2E, the nodes of the converted graph,
+          and the three ONNX files: \code{float32}, folded, unfolded. You
+          see why each exporter needs its form of the weights.
+    \item \textbf{Part C.} Unstructured pruning with masks, then
+          \code{prune.remove}, then a smaller model with fewer filters. You
+          see which pruning makes the file smaller.
+    \item \textbf{Part D.} The pruned models in \code{int8}, one table of
+          six models, and optionally the LiteRT files on the Raspberry Pi.
+  \end{itemize}
+  \vskip 0.3em
+  The latency on the laptop uses the timing protocol of the course. The
+  \code{int8} kernels of LiteRT are tuned for Arm processors, so measure the
+  speed of \code{int8} on the Raspberry Pi, not on an x86 laptop.
+  \keypoint{The lab answers one question: which PyTorch model fits a budget
+    of 20 KB, and what does it cost in accuracy?}
+\end{frame}

@@ -108,6 +108,7 @@ topic. The syllabus lists every module:
 | MC-5 | Keyword spotting features and training in Python | 5 | [theory](Lectures/modules/Module_MC-5.pdf) | [lab](Lectures/modules/Module_MC-5.pdf) | [`Labs/modules/MC-5/`](Labs/modules/MC-5/README.md) |
 | TH-9 | The machine learning paradigm | 1 (optional reading) | [theory](Lectures/modules/Module_TH-9.pdf) | | |
 | TH-37 | The D·A·M taxonomy: find the bottleneck | 7, 14 | [theory](Lectures/modules/Module_TH-37.pdf) | | |
+| PI-13 | Quantization and pruning with PyTorch | 7 | [theory](Lectures/modules/Module_PI-13.pdf) | [lab](Lectures/modules/Module_PI-13.pdf) | [`Labs/modules/PI-13/`](Labs/modules/PI-13/README.md) |
 | SY-14 | Linux performance tools on the Raspberry Pi | 9 | [theory](Lectures/modules/Module_SY-14.pdf) | [lab](Lectures/modules/Module_SY-14.pdf) | [`Labs/modules/SY-14/`](Labs/modules/SY-14/README.md) |
 | SY-15 | Profiling a Python inference application | 11 | [theory](Lectures/modules/Module_SY-15.pdf) | [lab](Lectures/modules/Module_SY-15.pdf) | [`Labs/modules/SY-15/`](Labs/modules/SY-15/README.md) |
 | SY-16 | Edge AI case studies: retail, smart camera, industry | 14 | [theory](Lectures/modules/Module_SY-16.pdf) | | |

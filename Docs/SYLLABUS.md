@@ -415,6 +415,10 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 
 - TH-37: The D·A·M taxonomy (25 min, theory only). Use it after Part 1 of the lecture. Skip its frame "One number separates memory from compute": Part 1 teaches the Roofline.
 
+**Backup modules**
+
+- PI-13: Quantization and pruning with PyTorch (120 min, theory and lab). Use it after the day. It applies the quantization of Day 4 and the pruning of Day 6 with the tools of PyTorch (PT2E and `torch.nn.utils.prune`), exports the models to ONNX and to LiteRT, and compares the result with the Keras labs. Its lab runs on a laptop in the environment of the Day 7 lab, and an optional step measures the files on the Raspberry Pi.
+
 
 
 
@@ -729,6 +733,14 @@ Each module has the same parts, so that you can present it alone:
 
 - **MC-3.** Time-domain statistics, FFT, and spectral power as model inputs. The lab computes the features in a notebook and compares five inputs for the same motion task. *Exercise:* a window of 2 s at 50 Hz needs the power down to 0.4 Hz. Give the FFT length, the number of values of one axis, and the number of values of the vector of the three axes. Deck: `Lectures/modules/Module_MC-3.pdf`. Lab: `Labs/modules/MC-3/`.
 - **MC-5.** Compute MFCC features and train the keyword classifier in a notebook, without Edge Impulse training. The lab computes the Mel filter bank and the cepstral coefficients with numpy, then compares the raw audio, the log Mel spectrogram, and the cepstrum. *Exercise:* count the values of one second of audio before and after the pipeline, count the operations of the first convolution, and name the step that reduces the number of values the most. Deck: `Lectures/modules/Module_MC-5.pdf`. Lab: `Labs/modules/MC-5/`. The lab needs the public dataset of Edge Impulse, which a script of the lab folder downloads (139 MB).
+
+**Raspberry Pi modules**
+
+| ID | Module | Type | Time | Fits day |
+|---|---|---|---|---|
+| PI-13 | Quantization and pruning with PyTorch | T+L | 120 min | 7 |
+
+- **PI-13.** Quantize and prune a model with PyTorch, then export it to ONNX and to LiteRT. The module gives the PyTorch path of the KAUST outline. It repeats the Day 4 and Day 6 labs in PyTorch, so a class that trained with Keras can compare both paths. Deck: `Lectures/modules/Module_PI-13.pdf`. Lab: `Labs/modules/PI-13/`.
 
 **Systems modules**
 

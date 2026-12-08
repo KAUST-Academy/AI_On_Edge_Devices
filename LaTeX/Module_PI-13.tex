@@ -1,0 +1,33 @@
+% Backup module PI-13. Skeleton: see LaTeX/templates/README.md.
+% The deck stands alone. It names no frame and no file of a core day.
+% Build: bash build_module.sh --file Module_PI-13.tex
+
+\documentclass[10pt]{beamer}
+
+\input{preamble/course}
+
+\title[Module PI-13]{Module PI-13: Quantization and pruning with PyTorch}
+
+% Name only the sources that this module uses.
+\renewcommand{\coursecredits}{%
+  \creditmlsys
+  \creditraspi
+  \item PyTorch documentation: \code{torch.export}, \code{torch.nn.utils.prune}.
+    docs.pytorch.org, BSD-3-Clause. torchao: PT2E quantization.
+    github.com/pytorch/ao, BSD-3-Clause.
+  \item litert-torch: conversion and quantizer.
+    github.com/google-ai-edge/litert-torch, Apache-2.0.
+  \item Fashion-MNIST by Zalando Research. github.com/zalandoresearch/fashion-mnist,
+    MIT.
+}
+
+\begin{document}
+
+\input{sections/cover}
+
+\input{sections/modules/PI-13/outcomes}
+\input{sections/modules/PI-13/content}
+\input{sections/modules/PI-13/lab}
+\input{sections/credits}
+
+\end{document}

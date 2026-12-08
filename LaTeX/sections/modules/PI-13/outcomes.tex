@@ -1,0 +1,29 @@
+% Learning outcomes of the module. Module PI-13 of Section 6.2 of the
+% syllabus: "Quantization and pruning with PyTorch". Type T+L, 120 minutes.
+% Use it after Day 7: the export from PyTorch to ONNX and to LiteRT is
+% Day 7, Part 2.
+% The syllabus gives no list of outcomes, so the five outcomes come from its
+% description: quantize and prune a model with PyTorch, export it to ONNX
+% and to LiteRT, and compare the PyTorch path with the Keras labs of
+% Days 4 and 6.
+\begin{frame}{Learning outcomes}
+  After this module you can:
+  \begin{itemize}
+    \item Quantize a PyTorch model with PT2E: capture the graph, prepare it,
+          calibrate it, and convert it. Read the quantize and dequantize
+          nodes of the result.
+    \item Export the \code{int8} model to ONNX and to LiteRT, and say which
+          form of the weights each exporter needs.
+    \item Prune a model with \code{torch.nn.utils.prune}, fine-tune it, and
+          make the pruning permanent.
+    \item Remove filters from a CNN for real, and name each tensor that
+          changes.
+    \item Compare the PyTorch path with the Keras path of Days 4 and 6 in
+          one table of size, accuracy, and latency.
+  \end{itemize}
+  \vskip 0.4em
+  \small
+  Use this module after Day 7. Day 4 teaches quantization, Day 6 teaches
+  pruning, and Day 7 exports a PyTorch model. This module applies the
+  methods with the tools of PyTorch.
+\end{frame}

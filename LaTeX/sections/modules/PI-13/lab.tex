@@ -1,0 +1,264 @@
+% Lab part of the module.
+%
+% Module PI-13 of Section 6.2 of the syllabus: "Quantization and pruning
+% with PyTorch". Type T+L, 120 minutes: 50 minutes of theory and 70 minutes
+% of lab. The lab runs a notebook on the laptop in the environment of the
+% Day 7 lab. Section 10 of the notebook measures the LiteRT files on the
+% Raspberry Pi 5 (optional).
+%
+% The parts follow the README of the lab folder. The frames show the
+% commands and the form of the output. The students measure the values.
+
+% --------------------------------------------------------------- 1. the goal
+\begin{frame}{Lab: goal and plan}
+  \small
+  \begin{itemize}
+    \item \textbf{Goal.} You quantize and prune the CNN of Day 6 with the
+          tools of PyTorch, you export each model to ONNX and to LiteRT, and
+          you compare the result with your Day 6 report.
+    \item \textbf{Deliverable.} The file \code{report.md} with the table of
+          six models, the answers, and the Decision Log.
+  \end{itemize}
+  \vskip 0.5em
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{1.0cm}L{6.7cm}L{1.5cm}@{}}
+    \toprule
+    Part & Content & Time \\
+    \midrule
+    A & The baseline in PyTorch, exported to ONNX and to LiteRT & 10 min \\
+    B & PTQ with PT2E: Task 1. The graph after the conversion. The export
+      of the \code{int8} model & 20 min \\
+    C & Unstructured pruning: Tasks 2 and 3. Structured pruning with a
+      smaller model: Task 4 & 25 min \\
+    D & Prune, then quantize. The table of six models. The files on the
+      Raspberry Pi (optional) & 15 min \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.5em
+  \small
+  The notebook runs on the laptop. Each fine-tuning needs 15 to 60 seconds.
+\end{frame}
+
+% ------------------------------------------------------------ 2. the setup
+\begin{frame}[fragile]{Lab: files and setup}
+\begin{lstlisting}[style=shell]
+cd Labs/modules/PI-13
+~/day07_env/bin/jupyter notebook pytorch_compression.ipynb
+\end{lstlisting}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{4.4cm}L{5.0cm}@{}}
+    \toprule
+    File & Content \\
+    \midrule
+    \code{pytorch\_compression.ipynb} & Parts A to D. Tasks 1 to 4. \\
+    \code{models/baseline.pt} & The trained CNN: 16, 32, and 64 filters,
+      23\,946 parameters \\
+    \code{pi\_latency.py} & The latency of LiteRT files on the Raspberry Pi \\
+    \code{report.md} & The report to hand in \\
+    \code{solutions/} & The complete notebook and an example report \\
+    \bottomrule
+  \end{tabular}
+  \vskip 0.4em
+  \begin{itemize}
+    \item The environment of the Day 7 lab has all packages:
+          \code{torch}, \code{onnx}, \code{onnxruntime}, \code{litert-torch}.
+          \code{litert-torch} also installs \code{torchao}.
+    \item The notebook takes Fashion-MNIST from the Keras folder of Day 6,
+          or downloads it (about 30 MB).
+    \item Open your Day 6 report. Parts A and D compare with it.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 3. part A
+\begin{frame}[fragile]{Part A: the baseline in two files (10 min)}
+  \small
+  Run sections 0 and 1. Section 1 exports the baseline and measures the two
+  files:
+\begin{lstlisting}[style=shell, basicstyle=\ttfamily\scriptsize]
+baseline: 23946 parameters, test accuracy ...
+float32: ONNX ... bytes | LiteRT ... bytes, ... after gzip |
+         accuracy PyTorch ..., LiteRT ... | latency ... us
+Operators of the LiteRT file:
+    2  CONV_2D
+    1  DEPTHWISE_CONV_2D  ...
+\end{lstlisting}
+  \begin{itemize}
+    \item Write the row \code{float32} in the report, and next to it the
+          baseline row of your Day 6 report.
+    \item The latency is LiteRT with one thread on the laptop: 5 warm-up
+          runs, 100 timed runs, the median, one fixed test image.
+    \item The ONNX exporter writes debug text for each node.
+          \code{save\_files} removes it, so the size counts the graph and the
+          weights.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 4. part B
+\begin{frame}[fragile]{Part B: Task 1, post-training quantization}
+\begin{lstlisting}[style=python]
+def ptq(model, images, quantizer, fold_quantize=True):
+    graph = capture(model)                   # torch.export, dynamic batch
+    # TODO (student), Task 1: prepare_pt2e, a loop over the images
+    # (100 images in each call, under torch.no_grad()), convert_pt2e
+\end{lstlisting}
+\begin{lstlisting}[style=shell, basicstyle=\ttfamily\scriptsize]
+Nodes of the converted graph:
+    .  dequantize_per_tensor
+    .  quantize_per_tensor
+    .  dequantize_per_channel  ...
+Accuracy in PyTorch: float32 ..., int8 ... percent
+Task 1: complete
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Section 3 prints the first lines of the graph. Find the first
+          convolution and the quantize node after its ReLU.
+    \item Section 4: write your prediction for the ONNX file with
+          \code{fold\_quantize=False} \emph{before} you run it. Then compare
+          the three ONNX files and read the operators of the \code{int8}
+          LiteRT file.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 5. part C
+\begin{frame}[fragile]{Part C: Tasks 2 and 3, masks and \code{prune.remove}}
+\begin{lstlisting}[style=python]
+def prune_global(model, amount):             # Task 2
+    pruned = copy.deepcopy(model)
+    layers = [(pruned[i], "weight") for i in CONVS + (LINEAR,)]
+    # TODO (student): one call of prune.global_unstructured
+    return pruned
+
+def make_permanent(model):                   # Task 3
+    for module in model.modules():
+        # TODO (student): prune.remove for each pruned module
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item After Task 2, the cell prints \code{weight\_orig},
+          \code{weight\_mask}, and the share of zeros in each layer.
+    \item Write your prediction of the accuracy before and after 2 epochs of
+          fine-tuning. Then check that the number of zeros did not change.
+    \item After Task 3, compare the LiteRT file of \code{sparse 0.8} with the
+          file of \code{float32}: the size, and the size after gzip.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 6. task 4
+\begin{frame}[fragile]{Part C: Task 4, a smaller model}
+\begin{lstlisting}[style=python]
+def shrink(model, widths):
+    small = make_cnn(widths)
+    keep_in = torch.arange(1)          # the image has one channel
+    with torch.no_grad():
+        for index, n in zip(CONVS, widths):
+            keep = keep_filters(model[index], n)     # largest L1 norm
+            # TODO (student): copy weight and bias with keep and keep_in
+        # TODO (student): the columns and the bias of the linear layer
+    return small.eval()
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item The check: with all filters kept, the output is the output of the
+          baseline (difference 0). The model 8-16-32 has 6218 parameters.
+    \item Use \code{keep} for dimension 0 and \code{keep\_in} for
+          dimension 1. Then the kept filters become \code{keep\_in} of the
+          next layer.
+    \item Write your prediction, then fine-tune the model 8-16-32 for
+          2 epochs.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 7. part D
+\begin{frame}[fragile]{Part D: the table and the Raspberry Pi (15 min)}
+  \small
+  Section 8 quantizes the two pruned models with your \code{ptq}. Section 9
+  prints one table with six rows:
+\begin{lstlisting}[style=shell, basicstyle=\ttfamily\scriptsize]
+| Model | Parameters | Weights not 0 | ONNX bytes | LiteRT bytes |
+  LiteRT after gzip | Accuracy PyTorch | Accuracy LiteRT | Latency in us |
+\end{lstlisting}
+  Optional, section 10, on the Raspberry Pi of Day 7:
+\begin{lstlisting}[style=shell]
+ssh edge@pi-NN.local mkdir -p edgeai/pi13
+scp pi_latency.py models/*.tflite edge@pi-NN.local:~/edgeai/pi13/
+ssh edge@pi-NN.local
+source ~/tflite_env/bin/activate && cd ~/edgeai/pi13
+python pi_latency.py *.tflite          # 1 and 4 threads for each file
+\end{lstlisting}
+  \begin{itemize}
+    \item Copy the table into the report, with the 8-16-32 row of your Day 6
+          report next to it.
+    \item On x86, \code{int8} can be slower than \code{float32}. The
+          Raspberry Pi gives the answer for an Arm processor.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------ 8. check criterion
+\begin{frame}{Check criterion}
+  \small
+  The instructor checks this at the end of the lab:
+  \begin{itemize}
+    \item[\cmark] The notebook prints \code{complete} for tasks 1, 2, 3,
+          and 4.
+    \item[\cmark] The table of the report has six rows: \code{float32},
+          \code{int8}, \code{sparse 0.8}, \code{8-16-32},
+          \code{sparse 0.8 int8}, and \code{8-16-32 int8}.
+    \item[\cmark] Each row has the file sizes, the accuracy in PyTorch and in
+          LiteRT, and the latency.
+    \item[\cmark] The report has the Day 6 rows next to the PyTorch rows,
+          and the questions have answers with numbers from your own run.
+    \item[\cmark] The Decision Log names one decision, one number, and one
+          trade-off.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------- 9. decision log
+\begin{frame}{Decision Log}
+  \small
+  Write about 100 words in \code{report.md}. State one design decision,
+  give your measured numbers, and name the trade-off.
+  \vskip 0.8em
+  \begin{exerciseblock}
+    Your team trains in PyTorch, and the product is the XIAOML Kit with
+    8 MB of flash and a model budget of 20 KB. Which model of your table do
+    you deploy, and which number of the table decides it?
+  \end{exerciseblock}
+  \vskip 0.6em
+  \begin{itemize}
+    \item Use the LiteRT size, not the size after gzip: the interpreter
+          reads the file in place from the flash.
+    \item Name what the selection costs in accuracy, in points.
+  \end{itemize}
+\end{frame}
+
+% -------------------------------------------------------- 10. problems
+\begin{frame}{Common problems}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{3.7cm}L{5.9cm}@{}}
+    \toprule
+    Problem & Fix \\
+    \midrule
+    \code{No module named 'litert\_torch'} & Start Jupyter with
+      \code{\textasciitilde/day07\_env/bin/jupyter}. \\
+    \code{Guard failed: input.size()[0] == 1} & Capture the graph with
+      \code{capture}: it has a dynamic batch size. \\
+    Task 1 not complete, accuracy about 89 percent & Return the result of
+      \code{convert\_pt2e}, not the prepared graph. \\
+    \code{uniform\_dequantize ... xi8} in the LiteRT conversion & Give the
+      converter the model with \code{fold\_quantize=False}. \\
+    Task 2: 0 percent of zeros & Prune the copy \code{pruned} and return
+      it. \\
+    Task 3 not complete & Call \code{prune.remove(module, "weight")} only
+      when \code{prune.is\_pruned(module)} is true. \\
+    Task 4: large difference with all filters & Select dimension 1 with the
+      kept filters of the layer before. \\
+    The download of the dataset fails & Copy the folder
+      \code{fashion-mnist} of another group into
+      \code{\textasciitilde/.keras/datasets/}. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}

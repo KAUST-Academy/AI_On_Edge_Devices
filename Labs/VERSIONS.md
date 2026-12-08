@@ -49,6 +49,7 @@
 | `onnx`, `onnxruntime` | 1.23.1, 1.23.2 | Day 7 lecture (export from PyTorch) |
 | `torch`, `torchvision` in the environment of the Day 7 lab | 2.13.0, 0.28.0 (CPU versions) | `day07` (`export_inspect.ipynb`). The package `litert-torch` selects these versions, so this lab has its own environment and its own file `Labs/day07/requirements.txt`. |
 | `litert-torch` | 0.9.4 | `day07` (export from PyTorch to LiteRT) |
+| `torchao` | 0.18.0 (CPU version) | module PI-13 (PT2E quantization: `prepare_pt2e`, `convert_pt2e`). `litert-torch` installs it in the environment of the Day 7 lab. |
 | `onnxscript` | 0.7.2 | `day07` (`torch.onnx.export` with `dynamo=True`) |
 | `onnx`, `onnxruntime` | 1.23.1, 1.23.2 | `day07` (`export_inspect.ipynb`, `pi/bench.py`, and the file `models/mnv2_int8.onnx`) |
 | `ai-edge-litert` | 2.2.0 | `day07` (`pi/classify_image.py`, `pi/bench.py`) |

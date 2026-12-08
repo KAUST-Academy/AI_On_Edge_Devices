@@ -386,6 +386,12 @@ Before:
       Part 1 of the lecture. Skip its frame "One number separates memory
       from compute": Part 1 teaches the Roofline. Its deck is
       `Lectures/modules/Module_TH-37.pdf` and it needs no hardware.
+- [ ] Decide whether to use the module PI-13 (quantization and pruning
+      with PyTorch) after the day. Its deck is
+      `Lectures/modules/Module_PI-13.pdf` and its lab is
+      `Labs/modules/PI-13/`. The lab runs on the laptops in the environment
+      of the Day 7 lab, and it needs the dataset Fashion-MNIST of Day 6
+      (about 30 MB).
 
 Lab:
 
