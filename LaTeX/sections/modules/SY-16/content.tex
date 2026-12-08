@@ -1,0 +1,663 @@
+% Content of the module.
+%
+% Module SY-16 of Section 6.4 of the syllabus: "Edge AI case studies:
+% retail, smart camera, industry". Type T, 50 minutes. Use it after Day 14,
+% Part 2.
+%
+% Sources:
+% - Machine Learning Systems, Volume I, chapter 1, section "Production
+%   systems expose shared challenges" (the binding constraint of Waymo,
+%   FarmBeats, and AlphaFold; the FarmBeats gateway and its links).
+% - Machine Learning Systems, Volume II, chapter 11 (industrial IoT and remote
+%   monitoring: anomalies, thresholds, and seasons on the device).
+% - Machine Learning Systems, Volume II, chapter 13 (the Mirai botnet, what a
+%   compromised smart camera gives an attacker, the share of IoT devices with
+%   flaws, cache isolation on a smart camera).
+% - Edge AI Engineering, chapter "Counting Objects with YOLO" (the counting
+%   pipeline, the two timestamps, the dataset, the model, 730 ms on the
+%   Raspberry Pi Zero 2 W, the camera position, the 41 and 40 bees).
+% - IESTI05 Edge AI, class 13 (the boards that the beehive project compared,
+%   with their prices; FOMO against YOLO).
+%
+% The retail case and the smart camera case are design cases of this course.
+% They apply the counting pipeline of the companion book and the threats of
+% Volume II to a product. The numbers of a design case are example values of
+% this course.
+%
+% The module does not teach again: the four paradigms (Day 1, Part 1), the
+% design method and the machine monitor (Day 14, Part 2), privacy in the
+% architecture (Day 11, Part 3), the keys and Mirai (Day 14, Part 1), store
+% and forward (Day 12, Part 3), drift (Day 13, Part 1), the cascade (Day 5,
+% Part 3), the detector metrics (Day 8, Part 2). It names the owner day when
+% it uses them.
+
+% ---------------------------------------------------------- 1. the start
+\begin{frame}{From one example to three products}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      q/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                align=center, text width=2.0cm, minimum height=0.95cm}]
+    \node[q, draw=cardinalred, fill=cardinalred!12] (c) at (0,0)
+      {1. Binding constraint};
+    \node[q] (b) at (2.7,0) {2. Board};
+    \node[q] (m) at (5.4,0) {3. Model};
+    \node[q, draw=darkcyan, fill=darkcyan!15] (l) at (8.1,0)
+      {4. Decision that stays local};
+    \draw[->] (c) -- (b); \draw[->] (b) -- (m); \draw[->] (m) -- (l);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item Day 14, Part 2 designed one product, a machine monitor, in seven
+          steps. A real project often starts from a system that exists.
+    \item This module reads three systems with four questions: retail
+          analytics, a smart camera, and monitoring at a remote site.
+    \item For each system, find the one constraint that decides the design.
+          Then the board, the model, and the local decision follow from it.
+    \item At the end, compare each system with a system of this course.
+  \end{itemize}
+  \keypoint{The same method gives three different designs, because each
+    product has a different binding constraint.}
+\end{frame}
+
+% ------------------------------------------------- 2. binding constraint
+\begin{frame}{The binding constraint}
+  \small
+  \begin{itemize}
+    \item A product has many requirements: latency, bandwidth, privacy,
+          power, cost, security. Most of them have a margin.
+    \item The \textbf{binding constraint} is the requirement with no margin.
+          It fails first when the design changes, so it decides the design.
+    \item Find it with one question for each requirement: ``If I move the
+          model to the cloud, or to a smaller board, does this requirement
+          fail?''
+    \item A second constraint then selects between the designs that pass
+          the first one.
+  \end{itemize}
+  \vskip 0.4em
+  \begin{block}{Four questions for each case}
+    \begin{enumerate}
+      \item Which requirement binds, and why?
+      \item Which board meets it with a margin?
+      \item Which model fits that board and the task?
+      \item Which decision stays on the device, and which data leaves the
+            site?
+    \end{enumerate}
+  \end{block}
+  \source{\emph{Machine Learning Systems}, Volume I, chapter 1.}
+\end{frame}
+
+% ------------------------------------------------- 3. textbook cases
+\begin{frame}{Three production systems of the textbook}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.17\textwidth}L{0.33\textwidth}L{0.40\textwidth}@{}}
+    \toprule
+    \textbf{System} & \textbf{Binds on} & \textbf{Design that follows} \\
+    \midrule
+    Autonomous driving (Waymo) & Safety-critical latency and fresh data &
+      Inference in the vehicle; training and evaluation in the cloud \\
+    FarmBeats (precision agriculture) & Connectivity and fresh data &
+      Sensors send to a gateway PC on the farm; a weak link to the cloud \\
+    AlphaFold (protein structure) & Compute for training and curated data &
+      Cloud only: 128 TPUv3 cores for about one week of training \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item The three systems cover the paradigms of Day 1, Part 1: a hybrid,
+          an edge system, and a cloud system.
+    \item The binding constraint, not the model, selects the paradigm.
+          AlphaFold needs no edge, because nobody waits for its answer.
+    \item The cases of this module are smaller than these systems. They use
+          the boards of this course.
+  \end{itemize}
+  \source{\emph{Machine Learning Systems}, Volume I, chapter 1.}
+\end{frame}
+
+% ================================================== case 1: retail
+\begin{frame}{Case 1: retail analytics}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{The problem}
+        A chain of shops wants to know how many customers are in each zone
+        of each shop: at the entrance, at the shelves, in the queue. The
+        manager uses the counts to open a second cash desk and to plan the
+        staff.
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{What makes it hard}
+        \begin{itemize}
+          \item The images show customers.
+          \item The chain has many shops, and each zone needs a camera.
+          \item The network of a shop is shared and slow.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vskip 0.6em
+  \begin{itemize}
+    \item The task is counting: a detector finds each person, and the count
+          is the number of boxes.
+    \item The companion book gives a complete counting pipeline on a
+          Raspberry Pi. It counts bees at a hive. The next frames apply the
+          same pipeline to a shop.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------- 5. counting pipeline
+\begin{frame}{The counting pipeline}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=1.6cm, minimum height=0.9cm}]
+    \node[st] (c) at (0,0) {Camera: one image each 10 s};
+    \node[st] (f) at (2.8,0) {Folder of images};
+    \node[st, fill=cardinalred!12] (y) at (5.6,0) {YOLO in NCNN: count
+      the boxes};
+    \node[st, fill=darkcyan!15] (d) at (8.4,0) {SQLite: two times and the
+      count};
+    \node[st, fill=white] (x) at (5.6,-1.45) {Delete the image};
+    \draw[->] (c) -- node[above] {script} (f);
+    \draw[->] (f) -- node[above] {watch} (y);
+    \draw[->] (y) -- (d);
+    \draw[->, coolgray] (y) -- (x);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item A shell script starts at boot and saves one JPEG image each 10 s
+          with \code{rpicam-jpeg}. The file name has the time of capture.
+    \item A Python script watches the folder. It runs the model on each new
+          image, writes one row to SQLite, and can delete the image.
+    \item Two programs, not one: a slow model does not stop the capture.
+          The images wait in the folder.
+    \item Deleting the image after the count also removes the privacy risk
+          of a store of images.
+  \end{itemize}
+  \source{\emph{Edge AI Engineering}, chapter ``Counting Objects with
+    YOLO''.}
+\end{frame}
+
+% ------------------------------------------------- 6. two timestamps
+\begin{frame}{Two timestamps: capture and count}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begingroup\centering
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Model and board & YOLOv8n in NCNN on a Raspberry Pi Zero 2 W \\
+    Time of one image & about 730 ms \\
+    Time between two images & 10 s \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item Each row of the database has the capture time (from the file name)
+          and the count time (from the script).
+    \item The difference is the delay of the pipeline: the wait in the
+          folder plus the model.
+    \item A delay that grows means that the model is slower than the camera.
+          The folder then fills.
+    \item The board works 730 ms in each 10 s: it is busy 7.3 percent of the
+          time. A board ten times slower still meets the rate.
+    \item Plot the delay with the metrics of Day 13. It shows a slow board
+          or a full card before the counts are wrong.
+  \end{itemize}
+  \source{\emph{Edge AI Engineering}, chapter ``Counting Objects with
+    YOLO'' (model, board, 730 ms, 10 s).}
+\end{frame}
+
+% ------------------------------------------------- 7. what you count
+\begin{frame}{The question sets the rate, the rate sets the board}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.20\textwidth}L{0.30\textwidth}L{0.40\textwidth}@{}}
+    \toprule
+    \textbf{Question} & \textbf{Method} & \textbf{Rate and board} \\
+    \midrule
+    How many people are in the zone now? & Count the boxes of one image
+      (occupancy) & One image each 10 s; a small board is enough \\
+    How many people came in today? & Follow each person across images and
+      count each line crossing (footfall) & Many images each second; a
+      faster board, and a tracker after the detector \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item One image each 10 s misses a customer who passes in 5 s. The
+          pipeline measures occupancy, not footfall.
+    \item Write the question as a requirement with a number (Day 14,
+          Part 2) before you select the board.
+    \item For the price of the boards, see Day 14, Part 2. With 200 shops,
+          4 cameras each, and one board for each camera, a saving of 65 USD
+          for each board saves 52\,000 USD.
+  \end{itemize}
+  \source{Example values of this course.}
+\end{frame}
+
+% ------------------------------------------------- 8. count is estimate
+\begin{frame}{A count is an estimate}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{images/modules/SY-16/bee_counts.jpg}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \small
+      \begin{itemize}
+        \item The count is the number of boxes above the threshold. A low
+              threshold adds false boxes, a high one loses objects. The box
+              at the bottom left has a score of 0.23.
+        \item One image of another hive gave 41 bees with the trained
+              model on a cloud computer and 40 with the NCNN model on the
+              Raspberry Pi Zero.
+        \item A shop has the same problems: people hide each other in a
+              queue, and the light changes during the day.
+        \item Check the count on images of each shop with the metrics of
+              Day 8, Part 2. Report the error of the count, not only the
+              mAP.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \source{\emph{Edge AI Engineering}, chapter ``Counting Objects with
+    YOLO'' (image, 41 and 40 bees).}
+\end{frame}
+
+% ------------------------------------------------- 9. retail binding
+\begin{frame}{Retail: the binding constraint is privacy}
+  \small
+  \begin{itemize}
+    \item \textbf{Binding constraint: privacy of the customers.} An image of
+          a customer must not leave the shop. Move the model to the cloud and
+          this requirement fails. So the model runs in the shop, next to the
+          camera (Day 11, Part 3: the place of the model is a privacy
+          decision).
+    \item \textbf{Second constraint: the cost for each shop.} The rate of
+          one image each 10 s lets a small board do the work. With many
+          shops, the price of each board multiplies.
+    \item \textbf{Model:} a small detector with the class ``person''. A
+          pre-trained COCO detector already has this class. Check it on the
+          images of each shop.
+    \item \textbf{Local decision:} the count of each zone. \textbf{Data that
+          leaves:} one row for each zone and each image, to the office of
+          the chain. No image leaves.
+  \end{itemize}
+  \vskip 0.4em
+  \begin{block}{Compare with this course}
+    The Day 8 detector on the Raspberry Pi counts objects in each image. The
+    Day 13 lab logs the results to a file. The product adds the zones, the
+    deletion of each image, the check of the count, and one device for each
+    camera in many shops.
+  \end{block}
+\end{frame}
+
+% ================================================== case 2: smart camera
+\begin{frame}{Case 2: a smart camera}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=1.8cm, minimum height=0.9cm}]
+    \node[st] (s) at (0,0) {Image sensor};
+    \node[st, fill=cardinalred!12] (m) at (2.6,0) {Person detector on the
+      camera};
+    \node[st, fill=darkcyan!15] (e) at (5.2,0) {Event: alert and a short
+      clip};
+    \node[st] (c) at (8.5,0) {Cloud service and phone app};
+    \node[st, fill=white] (v) at (2.6,-1.45) {Other video: deleted or kept
+      on the camera};
+    \draw[->] (s) -- (m); \draw[->] (m) -- (e);
+    \draw[->] (e) -- node[above] {internet} (c);
+    \draw[->, coolgray] (m) -- (v);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item A camera at the door of a home sends an alert to the phone of the
+          owner when a person comes. The alert has a short clip.
+    \item The camera is in a private place, and it connects to the
+          internet. Thousands of the same camera are sold.
+    \item The home upload link is slow and shared. A stream of all video
+          to the cloud uses it all the time. An event uses it for seconds.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------- 11. on the camera
+\begin{frame}{What runs on the camera}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{On the camera}
+        \begin{itemize}
+          \item A simple motion test on each frame.
+          \item The person detector only on frames with motion (the
+                cascade of Day 5, Part 3).
+          \item The decision: person or no person.
+          \item A short clip around the event.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{In the cloud}
+        \begin{itemize}
+          \item The alert to the phone.
+          \item The clips of the events, for a fixed time.
+          \item New model versions for all cameras (Day 14, Part 1).
+          \item Optional: a larger model that checks a clip.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vskip 0.6em
+  \begin{itemize}
+    \item The local decision filters the video: most frames never leave the
+          camera.
+    \item A false alert costs the attention of the owner. A missed person
+          is a missed visitor or a missed break-in. Tune the threshold for
+          the cost of each error (Day 5, Part 1).
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------- 12. target
+\begin{frame}{An ML camera is a target}
+  \small
+  \begin{itemize}
+    \item \textbf{Recap of Day 14, Part 1.} The Mirai botnet took cameras
+          with factory passwords. A key for each device prevents it.
+    \item \textbf{The new risk of an ML camera.} The textbook lists what an
+          attacker gets from a compromised camera that runs a model:
+          \begin{itemize}
+            \item the video and the face database of the model;
+            \item a source of poisoned data, if the cameras of the fleet
+                  train a shared model;
+            \item the model itself: a camera with no cache isolation can
+                  leak parameters and intermediate values through a side
+                  channel.
+          \end{itemize}
+    \item The textbook cites studies in which 70 to 80 percent of IoT
+          devices have a flaw that an attacker can use: default
+          credentials, no encryption, or old firmware.
+    \item Defences: a unique key in hardware, secure boot, signed updates,
+          TLS, and a watch on the behaviour of each device.
+  \end{itemize}
+  \source{\emph{Machine Learning Systems}, Volume II, chapter 13.}
+\end{frame}
+
+% ------------------------------------------------- 13. camera binding
+\begin{frame}{Smart camera: the binding constraint is trust}
+  \small
+  \begin{itemize}
+    \item \textbf{Binding constraint: security and privacy in a home.} The
+          owner buys the camera only if it does not show the home to other
+          people. A stream of all video to a server fails this requirement.
+          So the detector runs on the camera.
+    \item \textbf{Second constraint: the upload link of the home.} Events
+          use the link for seconds. A continuous stream uses it all the time.
+    \item \textbf{Board:} a camera board with a small Linux processor or a
+          small neural processing unit. In this course: the Raspberry Pi 5
+          with its camera.
+    \item \textbf{Model:} a small person detector in \code{int8}, behind a
+          motion test. \textbf{Local decision:} person or no person.
+          \textbf{Data that leaves:} the alert and the clip of each event.
+  \end{itemize}
+  \vskip 0.4em
+  \begin{block}{Compare with this course}
+    The Day 11 lab sends all video over RTSP to a reader on the lab network.
+    A product cannot do this over the internet. It adds the detector on the
+    camera, the clips of events, a key for each camera, and signed updates
+    (Day 14, Part 1).
+  \end{block}
+\end{frame}
+
+% ================================================== case 3: field
+\begin{frame}{Case 3: monitoring at a remote site}
+  \small
+  \begin{itemize}
+    \item Industrial and environmental monitoring: a pipeline, a field, a
+          beehive. The textbook names the common problem: the link to a
+          central computer is slow, expensive, or absent.
+    \item So the device must work alone. On the device it can:
+          \begin{itemize}
+            \item detect an anomaly;
+            \item adjust a threshold;
+            \item adapt to the seasons, with no message to the cloud.
+          \end{itemize}
+    \item A missed detection or a stopped device can cost money or create a
+          safety risk. Nobody is at the site to restart it.
+    \item Day 14, Part 2 designed a monitor for machines in a workshop, with
+          mains power and Wi-Fi. This case moves the monitor to a site with
+          neither.
+  \end{itemize}
+  \vskip 0.4em
+  \keypoint{At a remote site the link and the energy decide the design.}
+  \source{\emph{Machine Learning Systems}, Volume II, chapter 11.}
+\end{frame}
+
+% ------------------------------------------------- 15. FarmBeats
+\begin{frame}{FarmBeats: a gateway on the farm}
+  \begingroup\centering
+  \begin{tikzpicture}[font=\scriptsize, >=stealth,
+      st/.style={draw=coolgray, rounded corners=2pt, fill=boxgray,
+                 align=center, text width=1.9cm, minimum height=0.9cm}]
+    \node[st] (s) at (0,0.6) {Field sensors};
+    \node[st] (k) at (0,-0.6) {Cameras, drones};
+    \node[st, fill=treegreen!15] (g) at (3.8,0) {Gateway PC on the farm:
+      filter, aggregate};
+    \node[st] (c) at (8.4,0) {Cloud};
+    \draw[->] (s) -- (g); \draw[->] (k) -- (g);
+    \node[font=\scriptsize, align=center, text=darkcyan] at (3.8,1.15)
+      {TV white space: a fast link on the farm};
+    \draw[->, cardinalred, thick, dashed] (g) -- node[above] {weak internet
+      link} node[below] {synchronize} (c);
+  \end{tikzpicture}\par\endgroup
+  \vskip 0.5em
+  \small
+  \begin{itemize}
+    \item The link inside the farm is fast. The link from the farm to the
+          cloud is weak. The binding constraint is this second link.
+    \item The gateway reduces the data before the weak link. It sends a
+          summary, and it keeps working when the link stops.
+    \item The problem is the synchronization of the data, not the size of a
+          model.
+    \item In this course, the Raspberry Pi of Day 12 has the same place:
+          between the sensors and the cloud. Store and forward and the
+          Mosquitto bridge (Day 12, Part 3) keep the data during a cut.
+  \end{itemize}
+  \source{\emph{Machine Learning Systems}, Volume I, chapters 1 and 2.}
+\end{frame}
+
+% ------------------------------------------------- 16. hive boards
+\begin{frame}{The beehive monitor: select the board}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \setlength{\tabcolsep}{4pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.21\textwidth}L{0.33\textwidth}L{0.12\textwidth}L{0.22\textwidth}@{}}
+    \toprule
+    \textbf{Board} & \textbf{Processor and memory} & \textbf{Price} &
+      \textbf{Detector} \\
+    \midrule
+    Arduino Nicla Vision & Cortex-M7 at 480 MHz and Cortex-M4 at 240 MHz &
+      107.88 USD & FOMO \\
+    XIAO ESP32S3 Sense & Two Xtensa cores at 240 MHz & 25 USD & FOMO \\
+    Raspberry Pi Zero 2 W & Four Cortex-A53 cores at 1 GHz, 512 MB & 15
+      USD & YOLO \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  \begin{itemize}
+    \item A university team in Brazil counts the bees at the entrance of a
+          hive. The count shows the health of the colony with no hand in
+          the hive.
+    \item The team tried two microcontrollers with FOMO first. FOMO gives
+          the centre of each object, not a box (Day 8, Part 1).
+    \item The final design uses the cheapest board: a Linux board that runs
+          YOLO. The XIAO records the images of the dataset.
+    \item The cheapest board is not always the microcontroller. Compare the
+          price, the model that the board can run, and the power.
+  \end{itemize}
+  \source{IESTI05 Edge AI, class 13 (boards and prices).}
+\end{frame}
+
+% ------------------------------------------------- 17. hive data
+\begin{frame}{The beehive monitor: data and model}
+  \begin{columns}[c]
+    \begin{column}{0.34\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{images/modules/SY-16/hive_camera.png}
+      \vskip 0.2em
+      {\scriptsize The camera at the top of the hive: 46 cm high, field of
+       view 53.5 degrees.}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Camera position.} From 46 cm above the entrance, the
+              field of view covers about 47 cm: the full entrance.
+        \item \textbf{Dataset.} A public dataset: 6762 images of
+              1920 x 1080 pixels, with 0 to 61 bees in each image. 518
+              images (8 percent) show only the background. Keep about
+              10 percent of background images for a detector.
+        \item \textbf{Augmentation.} Rotation of $\pm$15 degrees and changes
+              of brightness and exposure give 16\,228 images.
+        \item \textbf{Model.} YOLOv8n at 640 pixels: mAP50 of 0.984 after
+              2.7 hours of training on a cloud GPU. Then NCNN on the
+              Raspberry Pi Zero.
+        \item \textbf{Next data.} A temperature and humidity sensor (DHT-22)
+              at the hive. The team records its own images in the following
+              months.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \source{\emph{Edge AI Engineering}, chapter ``Counting Objects with
+    YOLO'' (figure, dataset, model).}
+\end{frame}
+
+% ------------------------------------------------- 18. hive binding
+\begin{frame}{Field monitoring: the binding constraint is the site}
+  \small
+  \begin{itemize}
+    \item \textbf{Binding constraint: no reliable link.} The device must
+          count, store, and keep working alone. Move the model to the cloud
+          and each cut of the link loses counts.
+    \item \textbf{Second constraint: energy.} A hive or a pipeline has no
+          mains power. The beehive team plans solar power. Size it with the
+          power budget of Day 14, Part 2.
+    \item \textbf{Board and model:} the Raspberry Pi Zero 2 W with YOLOv8n
+          in NCNN, one image each 10 s, counts in SQLite.
+    \item \textbf{Local decision:} the count of each image and the alarm for
+          an anomaly. \textbf{Data that leaves:} counts and summaries, when
+          the link works.
+    \item \textbf{The site changes the data.} The image of a new hive gave
+          lower scores. Watch the scores and the inputs for drift (Day 13,
+          Part 1).
+  \end{itemize}
+  \vskip 0.4em
+  \begin{block}{Compare with this course}
+    The machine monitor of Day 14, Part 2 has mains power and Wi-Fi. The
+    remote monitor adds store and forward (Day 12, Part 3), an energy budget
+    from the sun, and adaptation of thresholds on the device.
+  \end{block}
+\end{frame}
+
+% ================================================== synthesis
+\begin{frame}{Three cases, four answers}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.2}
+  \setlength{\tabcolsep}{3pt}
+  \begingroup\centering
+  \begin{tabular}{@{}L{0.16\textwidth}L{0.25\textwidth}L{0.25\textwidth}L{0.26\textwidth}@{}}
+    \toprule
+    & \textbf{Retail analytics} & \textbf{Smart camera} & \textbf{Remote
+      monitor} \\
+    \midrule
+    Binding constraint & Privacy of the customers & Security and privacy in
+      a home & No reliable link \\
+    Second constraint & Cost for each shop & Upload link of the home &
+      Energy at the site \\
+    Board & Small Linux board for each camera & Camera board with a small
+      processor & Raspberry Pi Zero 2 W \\
+    Model & Person detector, one image each 10 s & Person detector behind a
+      motion test & YOLOv8n in NCNN \\
+    Local decision & Count of each zone & Person or no person & Count and
+      anomaly alarm \\
+    Data that leaves & One row for each zone and image & Alert and clip of
+      each event & Counts and summaries, when the link works \\
+    Course system & Day 8 detector, Day 13 log & Day 11 camera stream, Day 14
+      keys & Day 12 broker and bridge, Day 14 machine monitor \\
+    \bottomrule
+  \end{tabular}\par\endgroup
+  \vskip 0.6em
+  \small
+  In all three cases the image stays on the device, and a result leaves. The
+  reason differs: privacy, trust, or the link.
+\end{frame}
+
+% ------------------------------------------------- 20. shared lessons
+\begin{frame}{What the three cases share}
+  \small
+  \begin{enumerate}
+    \item \textbf{The task sets the rate, and the rate sets the board.} A
+          count each 10 s needs a small board. Footfall or a fast alarm
+          needs more.
+    \item \textbf{The local decision is a filter.} The device sends a count,
+          an event, or a summary. The raw data stays, or it is deleted.
+    \item \textbf{Each device is part of the attack surface.} A product has
+          thousands of devices, so one flaw repeats thousands of times.
+    \item \textbf{The site changes the data.} A new shop, a new home, or a
+          new hive gives other images. Check each site, and watch for drift.
+    \item \textbf{The price of a board multiplies.} One device for each
+          camera in many sites makes a small saving large.
+  \end{enumerate}
+  \vskip 0.4em
+  \keypoint{Find the binding constraint first. It tells you where the model
+    runs. The other constraints then select the board.}
+\end{frame}
+
+% ------------------------------------------------- 21. exercise
+\exerciseframe{a camera at a water point}{%
+  \small
+  A nature reserve wants the number of animals at 30 water points each day.
+  A water point has no mains power and no mobile network. A ranger visits
+  each water point every two weeks. The images must not be on a public
+  server, because poachers could find the animals.
+  \begin{enumerate}
+    \item Name the binding constraint and the second constraint.
+    \item Select a board of this course. Give one reason.
+    \item Select a model and say when it runs.
+    \item Say which decision stays local and which data leaves the water
+          point, and how.
+    \item Which system of this course is the closest?
+  \end{enumerate}}
+
+% ------------------------------------------------- 22. answer
+\answerframe{a camera at a water point}{%
+  \small
+  \begin{enumerate}
+    \item Binding: energy. Nothing can charge the device for two weeks, and
+          no link exists. Second: privacy of the positions of the animals.
+    \item The XIAOML Kit: a camera, deep sleep between events, and a small
+          battery. A Linux board that runs all day needs watts (Day 14,
+          Part 2), too much for two weeks.
+    \item A motion sensor wakes the board (the cascade of Day 5, Part 3).
+          A small \code{int8} image classifier, ``animal'' or ``empty'',
+          runs only after a wake-up.
+    \item Local: animal or empty, and a count for each hour. The counts
+          leave with the ranger: store them on the device and read them at
+          each visit (store and forward, Day 12). No image goes to a server.
+    \item The image classifier of Day 5 on the XIAO, with the duty cycle of
+          Day 2 and the power budget of Day 14, Part 2.
+  \end{enumerate}
+  \vskip 0.2em
+  Other answers are correct if they name one binding constraint and follow
+  it.}

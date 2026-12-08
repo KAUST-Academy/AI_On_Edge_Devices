@@ -593,6 +593,9 @@ Before:
 - [ ] Decide whether to use the module TH-37 (the D·A·M taxonomy)
       before Part 2 of the lecture. Its deck is `Lectures/modules/Module_TH-37.pdf`
       and it needs no hardware.
+- [ ] Decide whether to use the module SY-16 (Edge AI case studies) after
+      Part 2 of the lecture. Its deck is `Lectures/modules/Module_SY-16.pdf`
+      and it needs no hardware.
 
 Lab:
 

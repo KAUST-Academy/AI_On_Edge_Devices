@@ -675,6 +675,10 @@ Part 3 teaches layer fusion, precision calibration, and dynamic shapes with tool
 
 - TH-37: The D·A·M taxonomy (25 min, theory only). Use it before Part 2 of the lecture, or in place of Part 2 when the class needs the design method in depth.
 
+**Backup modules**
+
+- SY-16: Edge AI case studies: retail, smart camera, industry (50 min, theory only). Use it after Part 2 of the lecture. It applies the design method of Part 2 to three products, and needs no hardware.
+
 
 
 ---
@@ -732,9 +736,11 @@ Each module has the same parts, so that you can present it alone:
 |---|---|---|---|---|
 | SY-14 | Linux performance tools on the Raspberry Pi | T+L | 90 min | 9 |
 | SY-15 | Profiling a Python inference application | T+L | 60 min | 11 |
+| SY-16 | Edge AI case studies: retail, smart camera, industry | T | 50 min | 14 |
 
 - **SY-14.** The tools that measure a running system: `top` and `htop` for the CPU and the processes, `free` for the memory, `vmstat` for the wait states, `/usr/bin/time` for one command, `vcgencmd` for the clock and the temperature of the Raspberry Pi. Each tool gives one view. The lab runs the Day 8 detector and reads each tool at the same time, then explains which view matches which number of the Day 9 report. *Exercise:* find the bottleneck of three boards in their `vmstat` lines. Deck: `Lectures/modules/Module_SY-14.pdf`. Lab: `Labs/modules/SY-14/`.
 - **SY-15.** `time.perf_counter_ns()` gives the length of one window. `cProfile` gives the time of each function of a Python program. `line_profiler` gives the time of each line of one function. `psutil` gives the CPU and the memory of the process. Run each tool on the Day 11 reader and find the frame that costs the most time. *Exercise:* read a `cProfile` table of a camera classifier, give the time of one frame for three functions, and pick the next step. Deck: `Lectures/modules/Module_SY-15.pdf`. Lab: `Labs/modules/SY-15/`.
+- **SY-16.** Three production systems and the constraint of each: retail analytics, a smart camera, and industrial monitoring. For each one, name the binding constraint, the board, the model, and the decision that stays local. Then compare each case with a system of the course. The module gives the case studies of the KAUST outline. *Exercise:* a camera counts animals at a water point with no power and no network. Name the binding constraint, the board, the model, the local decision, and the closest system of the course. Deck: `Lectures/modules/Module_SY-16.pdf`.
 
 **Recap and theory modules**
 

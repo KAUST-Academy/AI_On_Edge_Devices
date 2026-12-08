@@ -110,6 +110,7 @@ topic. The syllabus lists every module:
 | TH-37 | The D·A·M taxonomy: find the bottleneck | 7, 14 | [theory](Lectures/modules/Module_TH-37.pdf) | | |
 | SY-14 | Linux performance tools on the Raspberry Pi | 9 | [theory](Lectures/modules/Module_SY-14.pdf) | [lab](Lectures/modules/Module_SY-14.pdf) | [`Labs/modules/SY-14/`](Labs/modules/SY-14/README.md) |
 | SY-15 | Profiling a Python inference application | 11 | [theory](Lectures/modules/Module_SY-15.pdf) | [lab](Lectures/modules/Module_SY-15.pdf) | [`Labs/modules/SY-15/`](Labs/modules/SY-15/README.md) |
+| SY-16 | Edge AI case studies: retail, smart camera, industry | 14 | [theory](Lectures/modules/Module_SY-16.pdf) | | |
 
 A module with a lab has a lab part in the same deck and a lab folder
 `Labs/modules/<ID>/`. The two columns stay empty for a module of theory only.

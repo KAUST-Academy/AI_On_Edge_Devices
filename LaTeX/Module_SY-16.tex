@@ -1,0 +1,29 @@
+% Backup module SY-16. Skeleton: see LaTeX/templates/README.md.
+% The deck stands alone. It names no frame and no file of a core day.
+% Build: bash build_module.sh --file Module_SY-16.tex
+
+\documentclass[10pt]{beamer}
+
+\input{preamble/course}
+
+\title[Module SY-16]{Module SY-16: Edge AI case studies: retail, smart camera,
+  industry}
+
+% Name only the sources that this module uses.
+\renewcommand{\coursecredits}{%
+  \creditmlsys
+  \creditraspi
+  \item \emph{IESTI05 Edge AI} course by Marcelo Rovai, UNIFEI. Class 13:
+    the beehive monitor of José Anderson dos Reis.
+    github.com/Mjrovai/UNIFEI-IESTI05-EDGE\_AI, MIT.
+}
+
+\begin{document}
+
+\input{sections/cover}
+
+\input{sections/modules/SY-16/outcomes}
+\input{sections/modules/SY-16/content}
+\input{sections/credits}
+
+\end{document}
