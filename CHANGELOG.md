@@ -1,4 +1,4 @@
-##  (2026-12-07)
+##  (2026-12-08)
 
 
 ### Features
@@ -83,6 +83,8 @@
 * **labs:** add hardware preparation for the boards ([2146945](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/2146945f7a56ed704deec3faea2e2a5a24ac0d80))
 * **mod-mc-3:** add spectral features for motion data module ([c38cb8c](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/c38cb8cdc8ee202fae8279f516a3ad1b4099dd9d))
 * **mod-mc-5:** add keyword spotting features module ([4a63c22](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/4a63c220eb283076b23b778fbccea93fe8e8c355))
+* **mod-sy-14:** add Linux performance tools module ([d420980](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/d4209808eae32fbe6591c17aa3ae3e7a88e65370))
+* **mod-sy-15:** add Python profiling module ([305691c](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/305691c17389dade93524574ecf72819a21d0406))
 * **mod-th-37:** add D.A.M taxonomy module ([0111d09](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/0111d092fc792da9bc65e7392520bbaa9a992e21))
 * **mod-th-3:** add ML workflow and life cycle module ([e260a24](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/e260a2401da1bd8113281ee1fed7e0711be9010f))
 * **mod-th-9:** add machine learning paradigm module ([1779dfe](https://github.com/KAUST-Academy/AI_On_Edge_Devices/commit/1779dfeb0eff52469c91d11ab9c54cddaac1b28c))
